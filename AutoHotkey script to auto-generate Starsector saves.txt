@@ -14,7 +14,8 @@ CoordMode "Mouse", "Client"
 ; Modify the Sleep numbers based on your Starsector FPS and load times
 ; Note that the first game load will always take longer than subsequent loads
 GenerateNewGame() {
-	Sleep 800       ; Wait 0.8 seconds
+	static runCount := 0
+
 	if not WinActive("ahk_class LWJGL")
 		Reload      ; Force-reload script if Starsector was closed during the loop
 	Click 1135, 340 ; Click "New Game"
@@ -24,12 +25,37 @@ GenerateNewGame() {
 	Send "1"        ; Press "Continue"
 	Sleep 150       ; Wait 0.15 seconds
 	Send "1"        ; Press option 1
-	Sleep 2000      ; Wait 2 seconds for new game to load
+	If runCount > 1 ; Wait less for consecutive loads
+		Sleep 2000  ; Wait 2 seconds for new game to load
+	Else
+		Sleep 3000  ; Wait 3 seconds for new game to load
 	Send "{Escape}" ; Pause game
 	Sleep 150       ; Wait 0.15 seconds
 	Click 865, 510  ; Click "Exit"
 	Sleep 75        ; Wait 0.075 seconds
 	Send "{Enter}"  ; Confirm exit
+	Sleep 800       ; Wait 0.8 seconds
+
+	If runCount > 1 ; Only start deleting save files after a few runs
+		DeleteSaveFile()
+
+	runCount += 1
+}
+
+; DELETES the top-most save file from the main menu!
+DeleteSaveFile() {
+	Click 1135, 375 ; Press "Load Game"
+	Sleep 150       ; Wait 0.15 seconds
+	Click 835, 175  ; Press top-most save file
+	Sleep 75        ; Wait 0.075 seconds
+	Click 705, 685  ; Press "Delete"
+	Sleep 75        ; Wait 0.075 seconds
+	Send "DELETE"   ; Type "DELETE"
+	Sleep 75        ; Wait 0.075 seconds
+	Click 790, 490  ; Press "Delete"
+	Sleep 75        ; Wait 0.075 seconds
+	Send "{Escape}" ; Back to main menu
+	Sleep 450       ; Wait 0.45 seconds
 }
 
 ; Press the backtick button [`] to activate/deactivate the loop
@@ -46,7 +72,7 @@ GenerateNewGame() {
 
 newGameGUI := Gui(, "Starsector save auto-generator")
 newGameGUI.Add("Text",, "This script assumes the SEED Reporter mod is enabled!")
-newGameGUI.Add("Text",, "Press the backtick button to automatically create new Starsector saves.")
+newGameGUI.Add("Text",, "Press the backtick button - while in the starting main menu - to automatically create and delete Starsector saves.")
 newGameGUI.Add("Text",, "Pressing the backtick button again will reload the script, halting the save-generating loop.")
 newGameGUI.Add("Text",, "Close this window to fully exit the script.")
 newGameGUI.OnEvent("Close", (*) => ExitApp())

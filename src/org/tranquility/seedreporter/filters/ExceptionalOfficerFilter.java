@@ -9,19 +9,24 @@ import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.SleeperPodsSpecial;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.lwjgl.util.vector.Vector2f;
 import org.tranquility.seedreporter.SEEDUtils;
 
 import java.util.*;
 
 import static com.fs.starfarer.api.impl.campaign.procgen.themes.SalvageSpecialAssigner.MAX_EXCEPTIONAL_PODS_OFFICERS;
+import static org.tranquility.seedreporter.SEEDUtils.getHyperspaceCoordinates;
 
 public class ExceptionalOfficerFilter {
     public static Map<String, Set<String>> templateSkillSetMap;
     public static List<Map<String, Integer>> searchTemplateCombinationList;
-    public static int minNumExceptionalOfficers = MAX_EXCEPTIONAL_PODS_OFFICERS;
+    private static int minNumExceptionalOfficers = MAX_EXCEPTIONAL_PODS_OFFICERS;
+
+    public StringBuilder exceptionalShorthand = new StringBuilder();
+    public boolean exceptionalFilterPass = false;
 
     @SuppressWarnings("unchecked")
-    public void refresh(JSONObject listOfTemplates, JSONArray arrayOfCombinations) {
+    public static void refresh(JSONObject listOfTemplates, JSONArray arrayOfCombinations) {
         // Save the exceptional officer templates
         if (listOfTemplates != null) {
             templateSkillSetMap = new HashMap<>();
@@ -54,7 +59,58 @@ public class ExceptionalOfficerFilter {
         }
     }
 
-    public boolean run(Set<SectorEntityToken> officersInSalvage) {
+    public StringBuilder run(Vector2f center) {
+        StringBuilder print = new StringBuilder();
+
+        Set<SectorEntityToken> officersInSalvage = getExceptionalOfficerSalvage();
+        exceptionalFilterPass = doesSalvagePassExceptionalFilter(officersInSalvage);
+
+        // Printing exceptional officers
+        exceptionalShorthand.append("[");
+
+        if (officersInSalvage.isEmpty()) print.append("No exceptional officer pods found!\n");
+        for (SectorEntityToken entity : officersInSalvage) {
+            PersonAPI officer = ((SleeperPodsSpecial.SleeperPodsSpecialData) entity.getMemoryWithoutUpdate().get(MemFlags.SALVAGE_SPECIAL_DATA)).officer;
+
+            print.append("%s - %s in %s (%s)\n  ".formatted(getHyperspaceCoordinates(center, entity.getContainingLocation()), officer.getName().getFullName(), entity.getFullName(), entity.getContainingLocation().getName()));
+
+            for (MutableCharacterStatsAPI.SkillLevelAPI skill : officer.getStats().getSkillsCopy())
+                if (skill.getSkill().isCombatOfficerSkill()) {
+                    print.append(skill.getSkill().getName()).append(skill.getLevel() > 1f ? "+, " : ", ");
+                    exceptionalShorthand.append(skill.getSkill().getName().charAt(0));
+                }
+            print.replace(print.length() - 2, print.length(), "\n");
+            exceptionalShorthand.append(",");
+        }
+        print.append("\n");
+        if (exceptionalShorthand.length() > 1)
+            exceptionalShorthand.replace(exceptionalShorthand.length() - 1, exceptionalShorthand.length(), "]");
+        else exceptionalShorthand.append("]");
+
+        int exceptionalCount = Global.getSector().getMemoryWithoutUpdate().getInt("$SleeperPodsSpecialCreator_exceptionalCount");
+        if (exceptionalCount < MAX_EXCEPTIONAL_PODS_OFFICERS)
+            print.append(MAX_EXCEPTIONAL_PODS_OFFICERS - exceptionalCount).append(" more may spawn from newly-generated salvage, like those in distress calls.\n");
+        else print.append("No more exceptional officer pods can spawn in this sector!\n");
+
+        return print;
+    }
+
+    private Set<SectorEntityToken> getExceptionalOfficerSalvage() {
+        Set<SectorEntityToken> salvage = new HashSet<>();
+        for (StarSystemAPI system : Global.getSector().getStarSystems())
+            for (SectorEntityToken entity : system.getAllEntities()) {
+                if (!(entity.getMemoryWithoutUpdate().get(MemFlags.SALVAGE_SPECIAL_DATA) instanceof SleeperPodsSpecial.SleeperPodsSpecialData data))
+                    continue;
+
+                PersonAPI officer = data.officer;
+                if (officer != null && officer.getMemoryWithoutUpdate().getBoolean(MemFlags.EXCEPTIONAL_SLEEPER_POD_OFFICER))
+                    salvage.add(entity);
+            }
+
+        return salvage;
+    }
+
+    private boolean doesSalvagePassExceptionalFilter(Set<SectorEntityToken> officersInSalvage) {
         // Skip comparing templates if even the most permissive combination will fail
         if (officersInSalvage.size() < minNumExceptionalOfficers) return false;
 
@@ -83,20 +139,5 @@ public class ExceptionalOfficerFilter {
             if (numTemplatesPass == templateCombination.size()) return true;
         }
         return false;
-    }
-
-    public static Set<SectorEntityToken> getExceptionalOfficerSalvage() {
-        Set<SectorEntityToken> salvage = new HashSet<>();
-        for (StarSystemAPI system : Global.getSector().getStarSystems())
-            for (SectorEntityToken entity : system.getAllEntities()) {
-                if (!(entity.getMemoryWithoutUpdate().get(MemFlags.SALVAGE_SPECIAL_DATA) instanceof SleeperPodsSpecial.SleeperPodsSpecialData data))
-                    continue;
-
-                PersonAPI officer = data.officer;
-                if (officer != null && officer.getMemoryWithoutUpdate().getBoolean(MemFlags.EXCEPTIONAL_SLEEPER_POD_OFFICER))
-                    salvage.add(entity);
-            }
-
-        return salvage;
     }
 }
