@@ -1,5 +1,5 @@
 id,trigger,conditions,script,text,options,notes
-initNewGameChoicesSEED,AddNewGameChoices,,"SetTooltip SEED_ngcQuickStart ""A Scarab-class equipped with an obscure, Domain-era time-travel device, sent to survey the Persean Sector before its fateful day.\n\nIntended only to gather information for a SEED report - the sector is unlikely to survive this space-time intrusion unscathed.""",,"-1:SEED_ngcQuickStart:A time traveler, commanding a Scarab-class frigate (instant start)",
+initNewGameChoicesSEED,AddNewGameChoices,CheckSetting seedreporter_enableNGCQuickStart,"SetTooltip SEED_ngcQuickStart ""A Scarab-class equipped with an obscure, Domain-era time-travel device, sent to survey the Persean Sector before its fateful day.\n\nIntended only to gather information for a SEED report - the sector is unlikely to survive this space-time intrusion unscathed.""",,"-1:SEED_ngcQuickStart:A time traveler, commanding a Scarab-class frigate (instant start)",
 SEED_ngcQuickStartOption,NewGameOptionSelected,$option == SEED_ngcQuickStart,"NGCAddShip scarab_Starting
 NGCSetDifficulty normal
 $ngcSkipTutorial = true

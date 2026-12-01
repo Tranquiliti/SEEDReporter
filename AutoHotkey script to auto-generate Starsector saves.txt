@@ -15,6 +15,7 @@ CoordMode "Mouse", "Client"
 ; Note that the first game load will always take longer than subsequent loads
 GenerateNewGame() {
 	static runCount := 0
+	static isQuickStart := false
 
 	if not WinActive("ahk_class LWJGL")
 		Reload      ; Force-reload script if Starsector was closed during the loop
@@ -24,11 +25,21 @@ GenerateNewGame() {
 	Sleep 150       ; Wait 0.15 seconds
 	Send "1"        ; Press "Continue"
 	Sleep 150       ; Wait 0.15 seconds
-	Send "1"        ; Press option 1
+	Send "2"        ; Press option 1
+	If !isQuickStart {
+		Sleep 150       ; Wait 0.15 seconds
+		Send "1"        ; Press "A Kite-class shuttle"
+		Sleep 150       ; Wait 0.15 seconds
+		Send "1"        ; Press "Normal"
+		Sleep 150       ; Wait 0.15 seconds
+		Send "2"        ; Press "Skip it"
+		Sleep 300       ; Wait 0.3 seconds
+		Send "{Enter}"  ; Skip skill point allocation
+	}
 	If runCount > 1 ; Wait less for consecutive loads
-		Sleep 2000  ; Wait 2 seconds for new game to load
+		Sleep (!isQuickStart ? 7000 : 2000) ; Wait 7 seconds for new game to load
 	Else
-		Sleep 3000  ; Wait 3 seconds for new game to load
+		Sleep (!isQuickStart ? 11000 : 3000) ; Wait 11 seconds for new game to load
 	Send "{Escape}" ; Pause game
 	Sleep 150       ; Wait 0.15 seconds
 	Click 865, 510  ; Click "Exit"
