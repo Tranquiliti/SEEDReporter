@@ -1,48 +1,50 @@
 {
 	# Specifies order in which star system filters are executed
-	# Any enabled filters in "starSystemFilters" MUST be placed here to appear in the SEED report
+	# Any filters in "starSystemFilters" MUST be placed here to appear in the SEED report
 	# Filters with "nearSystemFiltersRequired" must appear after the filters they reference
+	# Comment out filters (by appending the hashtag character before the filter ID) to disable them
 	"starSystemFilterExecutionOrder": [
+		#"example",
 		"sentinel",
-		"namelessRock",
+		#"namelessRock",
 		"domainCryosleeper",
 		"domainMothership",
 		"remnantStation",
-		"damagedRemnantStation",
+		#"damagedRemnantStation",
 		"coronalHypershunt",
 		"gate",
-		"researchStations",
+		#"researchStations",
 		"wreckLegionXIV",
-		"barrenGateSystem",
-		"gasGiantGateSystem",
+		#"barrenGateSystem",
+		#"gasGiantGateSystem",
 		"basicOneSystemBuild",
 		"rareOneSystemBuild",
 		"orbitalSolarArraySystem",
 		"miningBoreSystem",
-		"soilNanitesSystem",
+		#"soilNanitesSystem",
 		"multiHabitableSystem",
-		"sotf_miasStar",
+		"secretsofthefrontier_miasStar",
 		"US_uniquePlanetSystems",
-		"SWP_excelsior",
+		"swp_excelsior",
 		"tahlan_halbmond",
-		"rat_gravitationalDynamo"
+		"assortment_of_things_gravitationalDynamo",
 	],
 
 	# Which star system filter from "starSystemFilters" to use when searching
-	# for Tesseract locations and variants
-	"tesseractStarSystemFilter": "coronalHypershunt",
+	# for Coronal Hypershunts and its defender variants
+	"coronalTapSystemFilter": "coronalHypershunt",
 
 	"starSystemFilters": {
 		"example": {
-			# Name of the filter, which will be displayed on the report.
+			# Name of the filter, which will be displayed on the report
 			"filterName": "Example system filter",
+
+			# If specified, the filter will only run if all the listed mods are enabled
+			"requiredMods": ["seedreporter"],
 
 			# If specified, any seed that passes this filter will be saved to seedreporter_savedSeeds.json,
 			# using the given shorthand alongside the seed string information
 			"saveShorthand": "e.g.",
-
-			# If true, the filter will be activated when running the report
-			"isEnabled": false,
 
 			# If specified, search for a system with the given system ID
 			"systemId": "example",
@@ -119,33 +121,28 @@
 		},
 		"sentinel": {
 			"filterName": "Sentinel",
-			"isEnabled": true,
 			"hasTags": [
 				"pk_system"
 			]
 		},
 		"namelessRock": {
 			"filterName": "Nameless Rock",
-			"isEnabled": true,
 			"systemId": "nameless_rock_location"
 		},
 		"domainCryosleeper": {
 			"filterName": "Domain-era Cryosleeper",
-			"isEnabled": true,
 			"hasTags": [
 				"theme_derelict_cryosleeper"
 			]
 		},
 		"domainMothership": {
 			"filterName": "Domain-era Mothership",
-			"isEnabled": true,
 			"hasTags": [
 				"theme_derelict_mothership"
 			]
 		},
 		"remnantStation": {
 			"filterName": "Fully-operational Remnant station",
-			"isEnabled": true,
 			"hasTags": [
 				"theme_remnant_main",
 				"theme_remnant_resurgent"
@@ -156,7 +153,6 @@
 		},
 		"damagedRemnantStation": {
 			"filterName": "Damaged Remnant station",
-			"isEnabled": false,
 			"hasTags": [
 				"theme_remnant_main",
 				"theme_remnant_suppressed"
@@ -170,7 +166,6 @@
 		},
 		"researchStations": {
 			"filterName": "Research station",
-			"isEnabled": false,
 			"avoidTags": [
 				"theme_hidden",
 				"theme_core",
@@ -183,7 +178,6 @@
 		},
 		"wreckLegionXIV": {
 			"filterName": "Legion (XIV) wreck",
-			"isEnabled": true,
 			"hasTags": [
 				"theme_remnant"
 			],
@@ -193,7 +187,6 @@
 		},
 		"coronalHypershunt": {
 			"filterName": "Coronal Hypershunt",
-			"isEnabled": true,
 			"hasTags": [
 				"has_coronal_tap"
 			],
@@ -201,7 +194,6 @@
 		},
 		"gate": {
 			"filterName": "Inactive Gate",
-			"isEnabled": true,
 			"avoidTags": [
 				"theme_hidden",
 				"theme_core",
@@ -213,7 +205,6 @@
 		},
 		"barrenGateSystem": {
 			"filterName": "System with gate and Barren planet (20 LY)",
-			"isEnabled": false,
 			"distanceFromCOM": 20,
 			"avoidTags": [
 				"theme_hidden",
@@ -230,7 +221,6 @@
 		"gasGiantGateSystem": {
 			"filterName": "System with gate and Gas Giant (Plentiful Volatiles, 20 LY)",
 			"saveShorthand": "G",
-			"isEnabled": false,
 			"distanceFromCOM": 20,
 			"avoidTags": [
 				"theme_hidden",
@@ -246,7 +236,6 @@
 		},
 		"orbitalSolarArraySystem": {
 			"filterName": "Orbital Solar Array planets",
-			"isEnabled": true,
 			"avoidTags": [
 				"theme_hidden",
 				"theme_core",
@@ -259,7 +248,6 @@
 		"miningBoreSystem": {
 			"filterName": "Autonomous Mining Bore with all 4 resources",
 			"saveShorthand": "A",
-			"isEnabled": true,
 			"avoidTags": [
 				"theme_hidden",
 				"theme_core",
@@ -271,7 +259,6 @@
 		},
 		"soilNanitesSystem": {
 			"filterName": "Soil Nanites and Fullerene Spool on non-decivilized world",
-			"isEnabled": false,
 			"avoidTags": [
 				"theme_hidden",
 				"theme_core",
@@ -284,7 +271,6 @@
 		"basicOneSystemBuild": {
 			"filterName": "Basic one-system colony build",
 			#"saveShorthand": "1SYS",
-			"isEnabled": true,
 			"distanceFromCOM": 25,
 			"avoidTags": [
 				"theme_hidden",
@@ -308,7 +294,6 @@
 		"rareOneSystemBuild": {
 			"filterName": "Rare one-system colony build",
 			"saveShorthand": "1SYS+",
-			"isEnabled": true,
 			#"numStableLocations": 3,
 			"nearSystemFiltersRequired": [
 				"basicOneSystemBuild",
@@ -318,7 +303,6 @@
 		"multiHabitableSystem": {
 			"filterName": "System with 3+ habitable planets",
 			"saveShorthand": "3HAB",
-			"isEnabled": true,
 			"distanceFromCOM": 25,
 			"avoidTags": [
 				"theme_hidden",
@@ -341,10 +325,10 @@
 				["domainCryosleeper", 10.0]
 			]
 		},
-		"sotf_miasStar": {
+		"secretsofthefrontier_miasStar": {
 			"filterName": "Secrets of the Frontier - Mia's Star with Inactive Gate",
+			"requiredMods": ["secretsofthefrontier"],
 			"saveShorthand": "MIA*",
-			"isEnabled": false,
 			"systemId": "sotf_mia",
 			"hasEntityWithMemoryKeys": [
 				"$tag:gate"
@@ -352,8 +336,8 @@
 		},
 		"US_uniquePlanetSystems": {
 			"filterName": "Unknown Skies - Systems with unique US planets",
+			"requiredMods": ["US"],
 			#"saveShorthand": "US",
-			"isEnabled": false,
 			"avoidTags": [
 				"theme_hidden",
 				"theme_abyssal"
@@ -363,9 +347,9 @@
 				"US_unique"
 			]
 		},
-		"SWP_excelsior": {
+		"swp_excelsior": {
 			"filterName": "Ship/Weapon Pack - Excelsior wreck",
-			"isEnabled": false,
+			"requiredMods": ["swp"],
 			"avoidTags": [
 				"theme_hidden",
 				"theme_remnant_resurgent",
@@ -387,7 +371,7 @@
 		},
 		"tahlan_halbmond": {
 			"filterName": "Tahlan Shipworks - Halbmond wreck",
-			"isEnabled": false,
+			"requiredMods": ["tahlan"],
 			"avoidTags": [
 				"theme_breakers",
 				"theme_breakers_main",
@@ -408,9 +392,9 @@
 				["wreckHullId", "tahlan_halbmond"]
 			]
 		},
-		"rat_gravitationalDynamo": {
+		"assortment_of_things_gravitationalDynamo": {
 			"filterName": "Random Assortment of Things - Gravitational Dynamo",
-			"isEnabled": false,
+			"requiredMods": ["assortment_of_things"],
 			"hasPlanetsRequired": [
 				"blackHole"
 			],

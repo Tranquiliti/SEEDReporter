@@ -9,13 +9,14 @@
 ; Just to make sure the coordinates are relative to the Starsector client
 CoordMode "Mouse", "Client"
 
-; Button presses and delays assume the SEED Reporter mod is enabled
+; Button presses and delays assume a vanilla game with only SEED Reporter (and its dependencies) enabled
+; Set "isInstantStart" variable to false if SEED Reporter's instant start new game option is unavailable
 ; Coordinates assume Starsector has fullscreen disabled and is set to 1280x768, 1360x768, or 1366x768 resolution
 ; Modify the Sleep numbers based on your Starsector FPS and load times
 ; Note that the first game load will always take longer than subsequent loads
 GenerateNewGame() {
 	static runCount := 0
-	static isQuickStart := false
+	static isInstantStart := true
 
 	if not WinActive("ahk_class LWJGL")
 		Reload      ; Force-reload script if Starsector was closed during the loop
@@ -25,21 +26,25 @@ GenerateNewGame() {
 	Sleep 150       ; Wait 0.15 seconds
 	Send "1"        ; Press "Continue"
 	Sleep 150       ; Wait 0.15 seconds
-	Send "2"        ; Press option 1
-	If !isQuickStart {
-		Sleep 150       ; Wait 0.15 seconds
-		Send "1"        ; Press "A Kite-class shuttle"
+	If isInstantStart {
+		Send "1"        ; Press instant start option
+		If runCount > 1 ; Wait less for consecutive loads
+			Sleep 2000  ; Wait 2, seconds for new game to load
+		Else
+			Sleep 3000  ; Wait 3 seconds for new game to load
+	} Else {
+		Send "3"        ; Press "An explorer"
 		Sleep 150       ; Wait 0.15 seconds
 		Send "1"        ; Press "Normal"
 		Sleep 150       ; Wait 0.15 seconds
 		Send "2"        ; Press "Skip it"
 		Sleep 300       ; Wait 0.3 seconds
 		Send "{Enter}"  ; Skip skill point allocation
+		If runCount > 1 ; Wait less for consecutive loads
+			Sleep 7000  ; Wait 7 seconds for new game to load
+		Else
+			Sleep 11000 ; Wait 11 seconds for new game to load
 	}
-	If runCount > 1 ; Wait less for consecutive loads
-		Sleep (!isQuickStart ? 7000 : 2000) ; Wait 7 seconds for new game to load
-	Else
-		Sleep (!isQuickStart ? 11000 : 3000) ; Wait 11 seconds for new game to load
 	Send "{Escape}" ; Pause game
 	Sleep 150       ; Wait 0.15 seconds
 	Click 865, 510  ; Click "Exit"

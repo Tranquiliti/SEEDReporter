@@ -1,9 +1,9 @@
 # SEED Reporter
 A utility mod for [Starsector](https://fractalsoftworks.com/) that can display information about a sector seed, like the location of Coronal Hypershunts and exceptional officer pods.
 
-Also includes tools for seed-hunting, like a new game option that bypasses the time-pass step, automatically saving remarkable seeds into a file, and an [AutoHotkey](https://www.autohotkey.com/) script to constantly create new games.
+Also includes tools for seed-hunting, like a new game option that bypasses the time-pass step, automatically saving remarkable seeds into a file, and an [AutoHotkey](https://www.autohotkey.com/) script to constantly create and delete new games.
 
-Requires the [Console Commands](https://github.com/LazyWizard/console-commands) mod to output the results in-game.
+Requires the [Console Commands](https://github.com/LazyWizard/console-commands) mod to view the results in-game.
 
 # Credits
 * **LazyWizard** - For the Console Commands mod!

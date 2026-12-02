@@ -9,12 +9,13 @@ import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import org.lwjgl.util.vector.Vector2f;
 import org.tranquility.seedreporter.SEEDUtils;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 
 public class CoronalTapFilter {
     public StringBuilder variantShorthand = new StringBuilder();
-    public boolean sameTesseractVariants = false;
+    public boolean sameDefenderVariants = false;
 
     public StringBuilder run(Vector2f center, Iterable<StarSystemAPI> starSystems) {
         StringBuilder print = new StringBuilder();
@@ -34,7 +35,7 @@ public class CoronalTapFilter {
                 }
                 if (defenders == null || defenders.getMembersWithFightersCopy() == null) continue;
 
-                for (FleetMemberAPI member : defenders.getMembersWithFightersCopy()) {
+                for (FleetMemberAPI member : defenders.getMembersWithFightersCopy().stream().sorted(Comparator.comparing(o -> o.getVariant().getHullVariantId())).toList()) {
                     ShipVariantAPI variant = member.getVariant();
                     String variantId = variant.getHullVariantId();
                     variants.add(variantId);
@@ -43,7 +44,7 @@ public class CoronalTapFilter {
                 }
             }
         }
-        if (variants.size() == 1) sameTesseractVariants = true;
+        if (variants.size() == 1) sameDefenderVariants = true;
 
         return print;
     }

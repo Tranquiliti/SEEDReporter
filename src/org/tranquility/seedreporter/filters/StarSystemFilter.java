@@ -85,7 +85,7 @@ public class StarSystemFilter {
 
         JSONArray nearRequiredArray = settings.optJSONArray("nearSystemFiltersRequired");
         if (nearRequiredArray != null) {
-            nearSystemFiltersRequired = new HashMap<>();
+            nearSystemFiltersRequired = new TreeMap<>();
             for (int i = 0; i < nearRequiredArray.length(); i++) {
                 JSONArray pairArray = nearRequiredArray.optJSONArray(i);
 
@@ -100,7 +100,7 @@ public class StarSystemFilter {
 
         JSONArray nearOptionalArray = settings.optJSONArray("nearSystemFiltersOptional");
         if (nearOptionalArray != null) {
-            nearSystemFiltersOptional = new HashMap<>();
+            nearSystemFiltersOptional = new TreeMap<>();
             for (int i = 0; i < nearOptionalArray.length(); i++) {
                 JSONArray pairArray = nearOptionalArray.optJSONArray(i);
                 if (pairArray == null)
@@ -114,7 +114,7 @@ public class StarSystemFilter {
     }
 
     public Set<StarSystemAPI> run(Vector2f center, Map<String, Map<StarSystemAPI, Set<PlanetAPI>>> planetFilterResults, Map<String, Set<StarSystemAPI>> starSystemListMap) {
-        Set<StarSystemAPI> foundSystems = new HashSet<>();
+        Set<StarSystemAPI> foundSystems = new TreeSet<>((o1, o2) -> SEEDUtils.compareLocationDistances(o1, o2, center));
 
         Iterable<StarSystemAPI> systems;
         if (systemId == null) systems = Global.getSector().getStarSystems();

@@ -1,10 +1,7 @@
 package org.tranquility.seedreporter;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.campaign.CampaignFleetAPI;
-import com.fs.starfarer.api.campaign.FactionAPI;
-import com.fs.starfarer.api.campaign.LocationAPI;
-import com.fs.starfarer.api.campaign.SectorEntityToken;
+import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
@@ -20,6 +17,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.lwjgl.util.vector.Vector2f;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
@@ -46,6 +44,10 @@ public final class SEEDUtils {
     public static String getHyperspaceCoordinates(Vector2f center, LocationAPI loc) {
         Vector2f vec = loc.getLocation();
         return "%.2f LY (%.2f, %.2f)".formatted(Misc.getDistanceLY(center, vec), vec.getX() / GRID_SIZE_MAP_UNITS, vec.getY() / GRID_SIZE_MAP_UNITS);
+    }
+
+    public static int compareLocationDistances(LocationAPI loc1, LocationAPI loc2, Vector2f loc) {
+        return Float.compare(Misc.getDistance(loc1.getLocation(), loc), Misc.getDistance(loc2.getLocation(), loc));
     }
 
     // From execute() in SalvageGenFromSeed.java
@@ -142,5 +144,14 @@ public final class SEEDUtils {
             return defenders;
         }
         return null;
+    }
+
+    public static class PlanetAPIComparator implements Comparator<PlanetAPI> {
+        @Override
+        public int compare(PlanetAPI o1, PlanetAPI o2) {
+            int c = Float.compare(o1.getMarket().getHazardValue(), o2.getMarket().getHazardValue());
+            if (c != 0) return c;
+            else return o1.getName().compareTo(o2.getName());
+        }
     }
 }

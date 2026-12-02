@@ -62,7 +62,7 @@ public class ExceptionalOfficerFilter {
     public StringBuilder run(Vector2f center) {
         StringBuilder print = new StringBuilder();
 
-        Set<SectorEntityToken> officersInSalvage = getExceptionalOfficerSalvage();
+        Set<SectorEntityToken> officersInSalvage = getExceptionalOfficerSalvage(center);
         exceptionalFilterPass = doesSalvagePassExceptionalFilter(officersInSalvage);
 
         // Printing exceptional officers
@@ -74,7 +74,7 @@ public class ExceptionalOfficerFilter {
 
             print.append("%s - %s in %s (%s)\n  ".formatted(getHyperspaceCoordinates(center, entity.getContainingLocation()), officer.getName().getFullName(), entity.getFullName(), entity.getContainingLocation().getName()));
 
-            for (MutableCharacterStatsAPI.SkillLevelAPI skill : officer.getStats().getSkillsCopy())
+            for (MutableCharacterStatsAPI.SkillLevelAPI skill : officer.getStats().getSkillsCopy().stream().sorted(Comparator.comparing(o -> o.getSkill().getName())).toList())
                 if (skill.getSkill().isCombatOfficerSkill()) {
                     print.append(skill.getSkill().getName()).append(skill.getLevel() > 1f ? "+, " : ", ");
                     exceptionalShorthand.append(skill.getSkill().getName().charAt(0));
@@ -95,8 +95,8 @@ public class ExceptionalOfficerFilter {
         return print;
     }
 
-    private Set<SectorEntityToken> getExceptionalOfficerSalvage() {
-        Set<SectorEntityToken> salvage = new HashSet<>();
+    private Set<SectorEntityToken> getExceptionalOfficerSalvage(Vector2f center) {
+        Set<SectorEntityToken> salvage = new TreeSet<>((o1, o2) -> SEEDUtils.compareLocationDistances(o1.getContainingLocation(), o2.getContainingLocation(), center));
         for (StarSystemAPI system : Global.getSector().getStarSystems())
             for (SectorEntityToken entity : system.getAllEntities()) {
                 if (!(entity.getMemoryWithoutUpdate().get(MemFlags.SALVAGE_SPECIAL_DATA) instanceof SleeperPodsSpecial.SleeperPodsSpecialData data))
