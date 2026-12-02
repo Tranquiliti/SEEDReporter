@@ -1,29 +1,15 @@
 package org.tranquility.seedreporter;
 
 import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.campaign.*;
-import com.fs.starfarer.api.campaign.rules.MemoryAPI;
-import com.fs.starfarer.api.characters.MutableCharacterStatsAPI.SkillLevelAPI;
-import com.fs.starfarer.api.characters.PersonAPI;
-import com.fs.starfarer.api.combat.ShipVariantAPI;
-import com.fs.starfarer.api.fleet.FleetMemberAPI;
-import com.fs.starfarer.api.impl.campaign.fleets.FleetFactoryV3;
-import com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3;
-import com.fs.starfarer.api.impl.campaign.ids.Factions;
-import com.fs.starfarer.api.impl.campaign.ids.FleetTypes;
-import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
-import com.fs.starfarer.api.impl.campaign.ids.Tags;
-import com.fs.starfarer.api.impl.campaign.procgen.DefenderDataOverride;
-import com.fs.starfarer.api.impl.campaign.procgen.SalvageEntityGenDataSpec;
-import com.fs.starfarer.api.impl.campaign.procgen.themes.SalvageEntityGeneratorOld;
-import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.SalvageGenFromSeed;
-import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.SleeperPodsSpecial;
+import com.fs.starfarer.api.campaign.PlanetAPI;
+import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.campaign.econ.reach.CommodityMarketData;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.lwjgl.util.vector.Vector2f;
+import org.tranquility.seedreporter.filters.CoronalTapFilter;
 import org.tranquility.seedreporter.filters.ExceptionalOfficerFilter;
 import org.tranquility.seedreporter.filters.PlanetFilter;
 import org.tranquility.seedreporter.filters.StarSystemFilter;
@@ -32,9 +18,9 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
 
-import static com.fs.starfarer.api.impl.campaign.procgen.themes.SalvageSpecialAssigner.MAX_EXCEPTIONAL_PODS_OFFICERS;
 import static com.fs.starfarer.api.ui.MapParams.GRID_SIZE_MAP_UNITS;
 import static org.tranquility.seedreporter.SEEDUtils.SETTING_RUN_ON_GAME_START;
+import static org.tranquility.seedreporter.SEEDUtils.getHyperspaceCoordinates;
 
 public class SEEDReport {
     public static boolean runOnGameStart = Global.getSettings().getBoolean(SETTING_RUN_ON_GAME_START);
@@ -44,8 +30,7 @@ public class SEEDReport {
     private final static String SECTION_TITLE_BORDER = "\n========== %s ==========\n";
     private static Map<String, StarSystemFilter> starSystemFilterMap;
     private static Map<String, PlanetFilter> planetFilterMap;
-    private static ExceptionalOfficerFilter exceptionalFilter;
-    private static String tesseractStarSystemFilter;
+    private static String coronalTapSystemFilter;
     private static boolean loadedSettings;
 
     /**
@@ -65,7 +50,7 @@ public class SEEDReport {
         JSONObject starSystemFilterList = modSettings.optJSONObject("starSystemFilters");
         Set<String> usedPlanetFilters = new HashSet<>(); // To ensure only used planet filters are loaded
         if (starSystemFilterList != null) {
-            starSystemFilterMap = new LinkedHashMap<>(); // LinkedHashMap to maintain filter order
+            starSystemFilterMap = new LinkedHashMap<>();
 
             // Check if execution order is specified
             JSONArray executionOrder = modSettings.optJSONArray("starSystemFilterExecutionOrder");
@@ -79,7 +64,8 @@ public class SEEDReport {
                         JSONObject starSystemFilterSetting = starSystemFilterList.optJSONObject(filterId);
                         if (starSystemFilterSetting == null) continue;
 
-                        if (starSystemFilterSetting.optBoolean("isEnabled", true)) {
+                        Set<String> filterModsRequired = SEEDUtils.convertJSONArrayToSet(starSystemFilterSetting.optJSONArray("requiredMods"));
+                        if (filterModsRequired == null || filterModsRequired.stream().allMatch((id) -> Global.getSettings().getModManager().isModEnabled(id))) {
                             StarSystemFilter newFilter = new StarSystemFilter(starSystemFilterSetting);
                             starSystemFilterMap.put(filterId, newFilter);
 
@@ -88,9 +74,10 @@ public class SEEDReport {
                             if (newFilter.hasPlanetsOneOf != null) usedPlanetFilters.addAll(newFilter.hasPlanetsOneOf);
                             if (newFilter.hasPlanetsOptional != null)
                                 usedPlanetFilters.addAll(newFilter.hasPlanetsOptional);
-                        }
+                        } else
+                            Global.getLogger(SEEDReport.class).warn("Skipping filter '%s' due to the following mods not being enabled: %s".formatted(filterId, Arrays.toString(filterModsRequired.stream().filter((id) -> !Global.getSettings().getModManager().isModEnabled(id)).toArray())));
                     } else
-                        Global.getLogger(SEEDReport.class).warn("Filter '%s' in execution order not found in starSystemFilters".formatted(filterId));
+                        Global.getLogger(SEEDReport.class).error("Filter '%s' in 'starSystemFilterExecutionOrder' not found in 'starSystemFilters'!".formatted(filterId));
                 }
 
                 // Warn about filters defined but not in execution order
@@ -98,32 +85,18 @@ public class SEEDReport {
                     String filterId = iter.next();
                     if (!starSystemFilterMap.containsKey(filterId)) {
                         JSONObject filterSettings = starSystemFilterList.optJSONObject(filterId);
-                        if (filterSettings != null && filterSettings.optBoolean("isEnabled", true))
-                            Global.getLogger(SEEDReport.class).warn("Enabled filter '%s' not in execution order - will not run".formatted(filterId));
+                        if (filterSettings != null)
+                            Global.getLogger(SEEDReport.class).warn("Ignoring filter '%s' due to filter not being found in 'starSystemFilterExecutionOrder'".formatted(filterId));
                     }
                 }
             } else {
-                // Fallback to unordered iteration
-                Global.getLogger(SEEDReport.class).warn("No starSystemFilterExecutionOrder specified - using unpredictable order from JSONObject.keys()");
-                for (Iterator<String> iter = starSystemFilterList.keys(); iter.hasNext(); ) {
-                    String filterId = iter.next();
-
-                    JSONObject starSystemFilterSetting = starSystemFilterList.optJSONObject(filterId);
-                    if (starSystemFilterSetting == null) continue;
-
-                    if (starSystemFilterSetting.optBoolean("isEnabled", true)) {
-                        StarSystemFilter newFilter = new StarSystemFilter(starSystemFilterSetting);
-                        starSystemFilterMap.put(filterId, newFilter);
-                    }
-                }
+                Global.getLogger(SEEDReport.class).error("No filters will be run due to lack of 'starSystemFilterExecutionOrder'!");
             }
         }
 
-        tesseractStarSystemFilter = modSettings.optString("tesseractStarSystemFilter", null);
-
         JSONObject planetFilterList = modSettings.optJSONObject("planetFilters");
         if (planetFilterList != null) {
-            planetFilterMap = new HashMap<>();
+            planetFilterMap = new LinkedHashMap<>();
             for (Iterator<String> iter = planetFilterList.keys(); iter.hasNext(); ) {
                 String filterId = iter.next();
                 if (!usedPlanetFilters.contains(filterId)) continue;
@@ -136,12 +109,12 @@ public class SEEDReport {
             }
         }
 
+        coronalTapSystemFilter = modSettings.optString("coronalTapSystemFilter", null);
+
         JSONObject exceptionalTemplateList = modSettings.optJSONObject("exceptionalOfficerTemplates");
         JSONArray exceptionalSearchArray = modSettings.optJSONArray("exceptionalOfficerSearch");
 
-        // This filter is merely refreshed to avoid creating another object
-        if (exceptionalFilter == null) exceptionalFilter = new ExceptionalOfficerFilter();
-        exceptionalFilter.refresh(exceptionalTemplateList, exceptionalSearchArray);
+        ExceptionalOfficerFilter.refresh(exceptionalTemplateList, exceptionalSearchArray);
 
         loadedSettings = true;
     }
@@ -171,9 +144,6 @@ public class SEEDReport {
             starSystemListMap.put(filterId, systemFilter.run(centerOfMass, planetFilterResults, starSystemListMap));
         }
 
-        Set<SectorEntityToken> officersInSalvage = ExceptionalOfficerFilter.getExceptionalOfficerSalvage();
-        boolean exceptionalFilterPass = exceptionalFilter.run(officersInSalvage);
-
         StringBuilder print = new StringBuilder();
         print.append(REPORT_BORDER.formatted(Global.getSector().getSeedString()));
         print.append("\nMarket center of mass: (%.2f, %.2f)\n".formatted(centerOfMass.getX() / GRID_SIZE_MAP_UNITS, centerOfMass.getY() / GRID_SIZE_MAP_UNITS));
@@ -192,14 +162,11 @@ public class SEEDReport {
                 boolean containsPlanetsOneOf = systemFilter.hasPlanetsOneOf != null && !systemFilter.hasPlanetsOneOf.isEmpty();
                 boolean containsPlanetsOptional = systemFilter.hasPlanetsOptional != null && !systemFilter.hasPlanetsOptional.isEmpty();
                 if (containsPlanetsRequired || containsPlanetsOneOf || containsPlanetsOptional) {
-                    Set<PlanetAPI> requiredPlanets = new HashSet<>();
-                    Set<PlanetAPI> oneOfPlanets = new HashSet<>();
-                    Set<PlanetAPI> optionalPlanets = new HashSet<>();
-
                     // Map planets to their matching filter names
                     Map<PlanetAPI, Set<String>> planetToFilterNames = new HashMap<>();
 
                     // Collect required planets and their filter names
+                    Set<PlanetAPI> requiredPlanets = new HashSet<>();
                     if (containsPlanetsRequired) for (String planetFilterId : systemFilter.hasPlanetsRequired.keySet())
                         if (planetFilterResults.containsKey(planetFilterId) && planetFilterResults.get(planetFilterId).containsKey(system)) {
                             PlanetFilter filter = planetFilterMap.get(planetFilterId);
@@ -211,6 +178,7 @@ public class SEEDReport {
 
 
                     // Collect oneOf planets and their filter names
+                    Set<PlanetAPI> oneOfPlanets = new HashSet<>();
                     if (containsPlanetsOneOf) for (String planetFilterId : systemFilter.hasPlanetsOneOf)
                         if (planetFilterResults.containsKey(planetFilterId) && planetFilterResults.get(planetFilterId).containsKey(system)) {
                             PlanetFilter filter = planetFilterMap.get(planetFilterId);
@@ -220,20 +188,8 @@ public class SEEDReport {
                             }
                         }
 
-
-                    // Collect optional planets and their filter names
-                    if (containsPlanetsOptional) for (String planetFilterId : systemFilter.hasPlanetsOptional)
-                        if (planetFilterResults.containsKey(planetFilterId) && planetFilterResults.get(planetFilterId).containsKey(system)) {
-                            PlanetFilter filter = planetFilterMap.get(planetFilterId);
-                            for (PlanetAPI planet : planetFilterResults.get(planetFilterId).get(system)) {
-                                optionalPlanets.add(planet);
-                                planetToFilterNames.computeIfAbsent(planet, k -> new HashSet<>()).add(filter.filterName);
-                            }
-                        }
-
-
                     // Print required and oneOf planets (no prefix)
-                    Set<PlanetAPI> allMatchingPlanets = new HashSet<>();
+                    Set<PlanetAPI> allMatchingPlanets = new TreeSet<>(new SEEDUtils.PlanetAPIComparator());
                     allMatchingPlanets.addAll(requiredPlanets);
                     allMatchingPlanets.addAll(oneOfPlanets);
                     for (PlanetAPI planet : allMatchingPlanets) {
@@ -243,6 +199,17 @@ public class SEEDReport {
                             print.append("  %.0f%%, %s (%s)\n".formatted(planet.getMarket().getHazardValue() * 100f, planet.getName(), filterNameStr));
                         else print.append("  %s (%s)\n".formatted(planet.getName(), filterNameStr));
                     }
+
+                    // Collect optional planets and their filter names
+                    Set<PlanetAPI> optionalPlanets = new TreeSet<>(new SEEDUtils.PlanetAPIComparator());
+                    if (containsPlanetsOptional) for (String planetFilterId : systemFilter.hasPlanetsOptional)
+                        if (planetFilterResults.containsKey(planetFilterId) && planetFilterResults.get(planetFilterId).containsKey(system)) {
+                            PlanetFilter filter = planetFilterMap.get(planetFilterId);
+                            for (PlanetAPI planet : planetFilterResults.get(planetFilterId).get(system)) {
+                                optionalPlanets.add(planet);
+                                planetToFilterNames.computeIfAbsent(planet, k -> new HashSet<>()).add(filter.filterName);
+                            }
+                        }
 
                     // Print optional planets (with + prefix)
                     for (PlanetAPI planet : optionalPlanets)
@@ -324,70 +291,20 @@ public class SEEDReport {
             }
         }
 
-        // Printing exceptional officers
-        StringBuilder exceptionalShorthand = new StringBuilder("[");
+        ExceptionalOfficerFilter exceptionalFilter = new ExceptionalOfficerFilter();
         print.append(SECTION_TITLE_BORDER.formatted("Exceptional officer pods"));
-        if (officersInSalvage.isEmpty()) print.append("No exceptional officer pods found!\n");
-        for (SectorEntityToken entity : officersInSalvage) {
-            PersonAPI officer = ((SleeperPodsSpecial.SleeperPodsSpecialData) entity.getMemoryWithoutUpdate().get(MemFlags.SALVAGE_SPECIAL_DATA)).officer;
+        print.append(exceptionalFilter.run(centerOfMass));
 
-            print.append("%s - %s in %s (%s)\n  ".formatted(getHyperspaceCoordinates(centerOfMass, entity.getContainingLocation()), officer.getName().getFullName(), entity.getFullName(), entity.getContainingLocation().getName()));
-
-            for (SkillLevelAPI skill : officer.getStats().getSkillsCopy())
-                if (skill.getSkill().isCombatOfficerSkill()) {
-                    print.append(skill.getSkill().getName()).append(skill.getLevel() > 1f ? "+, " : ", ");
-                    exceptionalShorthand.append(skill.getSkill().getName().charAt(0));
-                }
-            print.replace(print.length() - 2, print.length(), "\n");
-            exceptionalShorthand.append(",");
-        }
-        print.append("\n");
-        if (exceptionalShorthand.length() > 1)
-            exceptionalShorthand.replace(exceptionalShorthand.length() - 1, exceptionalShorthand.length(), "]");
-        else exceptionalShorthand.append("]");
-
-        int exceptionalCount = Global.getSector().getMemoryWithoutUpdate().getInt("$SleeperPodsSpecialCreator_exceptionalCount");
-        if (exceptionalCount < MAX_EXCEPTIONAL_PODS_OFFICERS)
-            print.append(MAX_EXCEPTIONAL_PODS_OFFICERS - exceptionalCount).append(" more may spawn from newly-generated salvage, like those in distress calls.\n");
-        else print.append("No more exceptional officer pods can spawn in this sector!\n");
-
-        // Printing Tesseract variants
-        StringBuilder variantShorthand = new StringBuilder();
-        boolean sameTesseractVariants = false;
-        if (tesseractStarSystemFilter != null) {
-            print.append(SECTION_TITLE_BORDER.formatted("Tesseract variants"));
-            Set<String> variants = new HashSet<>();
-            for (StarSystemAPI system : starSystemListMap.get(tesseractStarSystemFilter)) {
-                print.append("%s - %s\n".formatted(getHyperspaceCoordinates(centerOfMass, system), system.getName()));
-
-                for (SectorEntityToken entity : system.getAllEntities()) {
-                    if (!entity.hasTag(Tags.CORONAL_TAP)) continue;
-
-                    CampaignFleetAPI defenders;
-                    try {
-                        defenders = generateSalvageDefenders(entity);
-                    } catch (RuntimeException e) {
-                        print.append("  Error occured while generating defenders for this Coronal Hypershunt; skipping defender printing\n");
-                        continue;
-                    }
-                    if (defenders == null || defenders.getMembersWithFightersCopy() == null) continue;
-
-                    for (FleetMemberAPI member : defenders.getMembersWithFightersCopy()) {
-                        ShipVariantAPI variant = member.getVariant();
-                        String variantId = variant.getHullVariantId();
-                        variants.add(variantId);
-                        print.append("  %s (%s)\n".formatted(variant.getDisplayName(), variantId));
-                        variantShorthand.append(variantId.charAt(variantId.indexOf("_") + 1)).append(variantId.charAt(variantId.length() - 1));
-                    }
-                }
-            }
-            if (variants.size() == 1) sameTesseractVariants = true;
+        CoronalTapFilter coronalTapFilter = new CoronalTapFilter();
+        if (coronalTapSystemFilter != null) {
+            print.append(SECTION_TITLE_BORDER.formatted("Coronal Hypershunt ship variants"));
+            print.append(coronalTapFilter.run(centerOfMass, starSystemListMap.get(coronalTapSystemFilter).stream().sorted((o1, o2) -> SEEDUtils.compareLocationDistances(o1, o2, centerOfMass)).toList()));
         }
 
-        print.append(REPORT_BORDER.formatted(Global.getSector().getSeedString()));
+        print.append(REPORT_BORDER.formatted(Global.getSector().getSeedString())); // End of the SEED report
 
-        if (!filterShorthand.isEmpty() || exceptionalFilterPass || sameTesseractVariants) {
-            String seedString = createSeedString(exceptionalFilterPass, sameTesseractVariants, exceptionalShorthand, variantShorthand, filterShorthand);
+        if (!filterShorthand.isEmpty() || exceptionalFilter.exceptionalFilterPass || coronalTapFilter.sameDefenderVariants) {
+            String seedString = getSeedString(exceptionalFilter, coronalTapFilter, filterShorthand, print.toString().hashCode());
             try {
                 JSONObject json = Global.getSettings().fileExistsInCommon(REPORT_FILE_NAME) ? Global.getSettings().readJSONFromCommon(REPORT_FILE_NAME, false) : new JSONObject();
 
@@ -404,11 +321,11 @@ public class SEEDReport {
             if (!filterShorthand.isEmpty())
                 print.append("\nFound a system or planet matching a \"saveShorthand\" filter!");
 
-            if (exceptionalFilterPass)
+            if (exceptionalFilter.exceptionalFilterPass)
                 print.append("\nFound a combination of exceptional officers with the specified requirements!");
 
-            if (sameTesseractVariants)
-                print.append("\nFound all Tesseract variants to be identical! Defeat them in-battle to verify their weapon drops!");
+            if (coronalTapFilter.sameDefenderVariants)
+                print.append("\nFound all Coronal Hypershunt defender variants to be identical! Defeat them in-battle to verify their weapon drops!");
 
             print.append("\nWrote seed to Starsector/saves/common/%s:\n\"%s\"".formatted(REPORT_FILE_NAME, seedString));
         }
@@ -416,114 +333,15 @@ public class SEEDReport {
         return print.toString();
     }
 
-    private String createSeedString(boolean foundExceptional, boolean foundSameTesseract, StringBuilder exceptionalShorthand, StringBuilder variantShorthand, StringBuilder shorthandPrint) {
+    private static String getSeedString(ExceptionalOfficerFilter exceptionalFilter, CoronalTapFilter coronalTapFilter, StringBuilder filterShorthand, int printHashCode) {
         String seedString = Global.getSector().getSeedString() + ": ";
-        if (foundExceptional) seedString += "{!EO}";
-        if (foundSameTesseract) seedString += "{!TV}";
-        if (!shorthandPrint.isEmpty()) seedString += "{%s}".formatted(shorthandPrint);
-        if (!exceptionalShorthand.isEmpty()) seedString += " " + exceptionalShorthand;
-        seedString += " (%s)".formatted(variantShorthand);
+        if (exceptionalFilter.exceptionalFilterPass) seedString += "{!EO}";
+        if (coronalTapFilter.sameDefenderVariants) seedString += "{!TV}";
+        if (!filterShorthand.isEmpty()) seedString += "{%s}".formatted(filterShorthand);
+        if (!exceptionalFilter.exceptionalShorthand.isEmpty())
+            seedString += " " + exceptionalFilter.exceptionalShorthand;
+        seedString += " (%s)".formatted(coronalTapFilter.variantShorthand);
+        seedString += " HC:" + printHashCode;
         return seedString;
-    }
-
-    // From execute() in SalvageGenFromSeed.java
-    private CampaignFleetAPI generateSalvageDefenders(SectorEntityToken entity) {
-        String specId = entity.getCustomEntityType();
-        if (specId == null || entity.getMemoryWithoutUpdate().contains(MemFlags.SALVAGE_SPEC_ID_OVERRIDE))
-            specId = entity.getMemoryWithoutUpdate().getString(MemFlags.SALVAGE_SPEC_ID_OVERRIDE);
-
-        SalvageEntityGenDataSpec spec = SalvageEntityGeneratorOld.getSalvageSpec(specId);
-
-        MemoryAPI memory = entity.getMemoryWithoutUpdate();
-
-        long seed = memory.getLong(MemFlags.SALVAGE_SEED);
-
-        // don't use seed directly so that results from different uses of it aren't tied together
-        Random random = Misc.getRandom(seed, 0);
-
-        DefenderDataOverride override = null;
-        if (memory.contains(MemFlags.SALVAGE_DEFENDER_OVERRIDE))
-            override = (DefenderDataOverride) memory.get(MemFlags.SALVAGE_DEFENDER_OVERRIDE);
-
-        Random fleetRandom = Misc.getRandom(seed, 1);
-        float strength = spec.getMinStr() + Math.round((spec.getMaxStr() - spec.getMinStr()) * fleetRandom.nextFloat());
-        float prob = spec.getProbDefenders();
-
-        if (override != null) {
-            strength = override.minStr + Math.round((override.maxStr - override.minStr) * fleetRandom.nextFloat());
-            prob = override.probDefenders;
-        }
-
-        String factionId = entity.getFaction().getId();
-        if (spec.getDefFaction() != null) factionId = spec.getDefFaction();
-        if (override != null && override.defFaction != null) factionId = override.defFaction;
-
-        SalvageGenFromSeed.SDMParams p = new SalvageGenFromSeed.SDMParams();
-        p.entity = entity;
-        p.factionId = factionId;
-
-        SalvageGenFromSeed.SalvageDefenderModificationPlugin plugin = Global.getSector().getGenericPlugins().pickPlugin(SalvageGenFromSeed.SalvageDefenderModificationPlugin.class, p);
-
-        if (plugin != null) {
-            strength = plugin.getStrength(p, strength, random, override != null);
-            prob = plugin.getProbability(p, prob, random, override != null);
-        }
-
-        float probStation = spec.getProbStation();
-        if (override != null) probStation = override.probStation;
-        String stationRole = null;
-        if (fleetRandom.nextFloat() < probStation) {
-            stationRole = spec.getStationRole();
-            if (override != null && override.stationRole != null) stationRole = override.stationRole;
-        }
-
-        // Create fleet
-        if (((int) strength > 0 || stationRole != null) && random.nextFloat() < prob && !memory.getBoolean("$defenderFleetDefeated")) {
-            float quality = spec.getDefQuality();
-            if (plugin != null) quality = plugin.getQuality(p, quality, fleetRandom, override != null);
-
-            FleetParamsV3 fParams = new FleetParamsV3(null, null, factionId, quality, FleetTypes.PATROL_SMALL, (int) strength, 0, 0, 0, 0, 0, 0);
-            fParams.random = fleetRandom;
-            FactionAPI faction = Global.getSector().getFaction(factionId);
-            fParams.withOfficers = faction.getCustomBoolean(Factions.CUSTOM_OFFICERS_ON_AUTOMATED_DEFENSES);
-
-            fParams.maxShipSize = (int) spec.getMaxDefenderSize();
-            if (override != null) fParams.maxShipSize = override.maxDefenderSize;
-
-            if (plugin != null)
-                fParams.maxShipSize = (int) (plugin.getMaxSize(p, fParams.maxShipSize, random, override != null));
-
-            fParams.minShipSize = (int) spec.getMinDefenderSize();
-            if (override != null) fParams.minShipSize = override.minDefenderSize;
-
-            if (plugin != null)
-                fParams.minShipSize = (int) (plugin.getMinSize(p, fParams.minShipSize, random, override != null));
-
-            CampaignFleetAPI defenders = FleetFactoryV3.createFleet(fParams);
-
-            if (!defenders.isEmpty()) {
-                defenders.getInflater().setRemoveAfterInflating(false);
-                defenders.setName("Automated Defenses");
-
-                if (stationRole != null) {
-                    defenders.getFaction().pickShipAndAddToFleet(stationRole, FactionAPI.ShipPickParams.all(), defenders, fleetRandom);
-                    defenders.getFleetData().sort();
-                }
-
-                defenders.clearAbilities();
-
-                if (plugin != null) plugin.modifyFleet(p, defenders, fleetRandom, override != null);
-
-                defenders.getFleetData().sort();
-            }
-
-            return defenders;
-        }
-        return null;
-    }
-
-    private String getHyperspaceCoordinates(Vector2f center, LocationAPI loc) {
-        Vector2f vec = loc.getLocation();
-        return "%.2f LY (%.2f, %.2f)".formatted(Misc.getDistanceLY(center, vec), vec.getX() / GRID_SIZE_MAP_UNITS, vec.getY() / GRID_SIZE_MAP_UNITS);
     }
 }

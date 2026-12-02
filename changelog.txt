@@ -1,3 +1,30 @@
+Version 2.1.0
+
+* SEED report now appropriately sorts the output results
+  - E.g., star systems are sorted by distance to market center of mass, planets by hazard rating, etc.
+  - Ensures consistent output even if the game was reloaded from a previously-loaded save
+* Saved seed output now also includes the hash code of the SEED report text
+  - Done to simplify detection of any inconsistencies between saves with the same seed
+* Added "requiredMods" option for star system filters
+  - If specified, the filter will only run if all the specified prerequisite mods are enabled
+  - Added this option to star system filters involving modded content
+* Removed "isEnabled" option for star system filters
+  - Disabling filters is now intended to be done by commenting out the appropriate filters in "starSystemFilterExecutionOrder"
+  - Updated error handling for "starSystemFilterExecutionOrder"
+* Filters involving modded content are now enabled by default
+* Added "seedreporter_enableNGCInstantStart" to settings.json
+  - Set to "false" to disable the instant start new game option
+  - Refactored all instances of "NGCQuickStart" to "NCInstantStart"
+* Renamed "tesseractStarSystemFilter" option to "coronalTapSystemFilter"
+* Commented out the "namelessRock" filter due to vanilla inconsistencies with Nameless Rock location
+* Updated the AutoHotkey script
+  - Reworked script to support both the normal start and the instant start option (toggleable with a variable change)
+  - Added an automatic save deletion function; this behavior is only triggered after the first 2 runs of the script
+  - Increased wait times for new game loads in the first 2 runs to account for the longer first game load
+* Major code refactors
+
+
+
 Version 2.0.0 (Update for Starsector 0.98.5a)
 * Minor code refactors
 

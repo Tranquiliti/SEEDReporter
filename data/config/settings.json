@@ -5,6 +5,9 @@
 	# If true, a SEED report will be executed upon starting a new game
 	"runSEEDReportOnGameStart":true,
 
+	# If true, an instant-start opton will be available
+	"seedreporter_enableNGCInstantStart":true,
+
 	# Vanilla setting that reduces initial save file size from ~8 MB to ~2 MB
 	# Recommended for reducing file size bloat when creating many new games using the AutoHotkey script
 	# "compressSaveGameData":true  # smaller files, faster saving/loading, saveiles files not hand-editable
