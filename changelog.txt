@@ -2,12 +2,19 @@ Version 2.2.0
 
 * Updated how seeds are saved:
   - Moved seed saving into separate JSON files under the "seedreporter" folder (previously, seeds were saved in "seedreporter_savedSeeds.json")
-  - Saved seeds remain separated by the local system date and the version number
+  - Saved seeds remain separated by the local system date and version number
+* Saved seed output now also includes the number of passing star systems for each "saveShorthand" filter
+* "saveShorthand" option can now specify the number of passing star systems needed to save a seed
+  - If shorthand has a colon and then a number, the seed will be saved only if at least the specified number of star systems pass the filter
+* Added "seedreporter_addHashCodeToOutput" to settings.json
+  - Allows toggling whether the saved seed output includes the hash code of the SEED report
+* Added 2 star system filters (and corresponding planet filters) related to Habitable planets
 * Fixed crash related to planet filter attempting to sort planets with no markets (e.g., stars)
 * Updated the AutoHotkey script:
   - Added support for toggling sector age and Survival mode during save generation
   - Added GUI text to show currently-loaded settings
   - Refactored and renamed script to improve readability
+* Added logging for unused planet filters
 
 
 

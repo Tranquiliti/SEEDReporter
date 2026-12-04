@@ -99,7 +99,10 @@ public class SEEDReport {
             planetFilterMap = new LinkedHashMap<>();
             for (Iterator<String> iter = planetFilterList.keys(); iter.hasNext(); ) {
                 String filterId = iter.next();
-                if (!usedPlanetFilters.contains(filterId)) continue;
+                if (!usedPlanetFilters.contains(filterId)) {
+                    Global.getLogger(SEEDReport.class).info("Not loading planet filter '%s' due to being unused in 'starSystemFilters'".formatted(filterId));
+                    continue;
+                }
 
                 JSONObject planetFilterSetting = planetFilterList.optJSONObject(filterId);
                 if (planetFilterSetting == null) continue;
@@ -152,9 +155,10 @@ public class SEEDReport {
         StringBuilder filterShorthand = new StringBuilder();
         for (String filterId : starSystemListMap.keySet()) {
             StarSystemFilter systemFilter = starSystemFilterMap.get(filterId);
-            print.append(SECTION_TITLE_BORDER.formatted(systemFilter.saveShorthand != null ? "{%s} ".formatted(systemFilter.saveShorthand) + systemFilter.filterName : systemFilter.filterName));
+            print.append(SECTION_TITLE_BORDER.formatted((systemFilter.saveShorthand != null ? "{%s} ".formatted(systemFilter.saveShorthand) : "") + systemFilter.filterName));
 
-            for (StarSystemAPI system : starSystemListMap.get(filterId)) {
+            Set<StarSystemAPI> starSystemsInFilter = starSystemListMap.get(filterId);
+            for (StarSystemAPI system : starSystemsInFilter) {
                 print.append("%s - %s\n".formatted(getHyperspaceCoordinates(centerOfMass, system), system.getName()));
 
                 // If this filter specifies planet requirements, show which planets matched
@@ -285,9 +289,11 @@ public class SEEDReport {
                     }
             }
 
-            if (systemFilter.saveShorthand != null && !starSystemListMap.get(filterId).isEmpty()) {
+            if (systemFilter.saveShorthand != null && !starSystemsInFilter.isEmpty()) {
                 if (!filterShorthand.isEmpty()) filterShorthand.append(",");
-                filterShorthand.append(systemFilter.saveShorthand);
+                String[] shorthandSplit = systemFilter.saveShorthand.split(":");
+                if (shorthandSplit.length == 1 || starSystemsInFilter.size() >= Integer.parseInt(shorthandSplit[1]))
+                    filterShorthand.append("%s:%d".formatted(shorthandSplit[0], starSystemsInFilter.size()));
             }
         }
 
@@ -304,7 +310,9 @@ public class SEEDReport {
         print.append(REPORT_BORDER.formatted(Global.getSector().getSeedString())); // End of the SEED report
 
         if (!filterShorthand.isEmpty() || exceptionalFilter.exceptionalFilterPass || coronalTapFilter.sameDefenderVariants) {
-            String seedString = getSeedString(exceptionalFilter, coronalTapFilter, filterShorthand, print.toString().hashCode());
+            String seedString = getSeedString(exceptionalFilter, coronalTapFilter, filterShorthand);
+            if (Global.getSettings().getBoolean("seedreporter_addHashCodeToOutput"))
+                seedString += " HC:" + print.toString().hashCode();
 
             if (!filterShorthand.isEmpty())
                 print.append("\nFound a system or planet matching a \"saveShorthand\" filter!");
@@ -336,7 +344,7 @@ public class SEEDReport {
         return print.toString();
     }
 
-    private static String getSeedString(ExceptionalOfficerFilter exceptionalFilter, CoronalTapFilter coronalTapFilter, StringBuilder filterShorthand, int printHashCode) {
+    private static String getSeedString(ExceptionalOfficerFilter exceptionalFilter, CoronalTapFilter coronalTapFilter, StringBuilder filterShorthand) {
         String seedString = Global.getSector().getSeedString() + ": ";
         if (exceptionalFilter.exceptionalFilterPass) seedString += "{!EO}";
         if (coronalTapFilter.sameDefenderVariants) seedString += "{!TV}";
@@ -344,7 +352,6 @@ public class SEEDReport {
         if (!exceptionalFilter.exceptionalShorthand.isEmpty())
             seedString += " " + exceptionalFilter.exceptionalShorthand;
         seedString += " (%s)".formatted(coronalTapFilter.variantShorthand);
-        seedString += " HC:" + printHashCode;
         return seedString;
     }
 }

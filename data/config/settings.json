@@ -5,7 +5,11 @@
 	# If true, a SEED report will be executed upon starting a new game
 	"runSEEDReportOnGameStart":true,
 
-	# If true, an instant-start opton will be available
+	# If true, saved seed outputs also include the hash code of the SEED report text
+	# Used to more easily detect inconsistencies between saves with the same seed
+	"seedreporter_addHashCodeToOutput":true,
+
+	# If true, an instant start opton will be available for new game creation
 	"seedreporter_enableNGCInstantStart":true,
 
 	# Vanilla setting that reduces initial save file size from ~8 MB to ~2 MB
