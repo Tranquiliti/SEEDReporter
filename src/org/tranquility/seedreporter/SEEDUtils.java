@@ -149,7 +149,7 @@ public final class SEEDUtils {
     public static class PlanetAPIComparator implements Comparator<PlanetAPI> {
         @Override
         public int compare(PlanetAPI o1, PlanetAPI o2) {
-            int c = Float.compare(o1.getMarket().getHazardValue(), o2.getMarket().getHazardValue());
+            int c = Float.compare((o1.getMarket() != null ? o1.getMarket().getHazardValue() : Float.MAX_VALUE), (o2.getMarket() != null ? o2.getMarket().getHazardValue() : Float.MAX_VALUE));
             if (c != 0) return c;
             else return o1.getName().compareTo(o2.getName());
         }

@@ -1,3 +1,16 @@
+Version 2.2.0
+
+* Updated how seeds are saved:
+  - Moved seed saving into separate JSON files under the "seedreporter" folder (previously, seeds were saved in "seedreporter_savedSeeds.json")
+  - Saved seeds remain separated by the local system date and the version number
+* Fixed crash related to planet filter attempting to sort planets with no markets (e.g., stars)
+* Updated the AutoHotkey script:
+  - Added support for toggling sector age and Survival mode during save generation
+  - Added GUI text to show currently-loaded settings
+  - Refactored and renamed script to improve readability
+
+
+
 Version 2.1.0
 
 * SEED report now appropriately sorts the output results

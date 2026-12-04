@@ -25,7 +25,7 @@ import static org.tranquility.seedreporter.SEEDUtils.getHyperspaceCoordinates;
 public class SEEDReport {
     public static boolean runOnGameStart = Global.getSettings().getBoolean(SETTING_RUN_ON_GAME_START);
 
-    private final static String REPORT_FILE_NAME = "seedreporter_savedSeeds.json";
+    private final static String REPORT_FILE_NAME = "seedreporter/%s.json";
     private final static String REPORT_BORDER = "---------------------------------------- %s ----------------------------------------";
     private final static String SECTION_TITLE_BORDER = "\n========== %s ==========\n";
     private static Map<String, StarSystemFilter> starSystemFilterMap;
@@ -305,18 +305,6 @@ public class SEEDReport {
 
         if (!filterShorthand.isEmpty() || exceptionalFilter.exceptionalFilterPass || coronalTapFilter.sameDefenderVariants) {
             String seedString = getSeedString(exceptionalFilter, coronalTapFilter, filterShorthand, print.toString().hashCode());
-            try {
-                JSONObject json = Global.getSettings().fileExistsInCommon(REPORT_FILE_NAME) ? Global.getSettings().readJSONFromCommon(REPORT_FILE_NAME, false) : new JSONObject();
-
-                String versionSeedsKey = Global.getSettings().getGameVersion() + " " + LocalDate.now();
-                if (!json.has(versionSeedsKey)) json.put(versionSeedsKey, new JSONArray());
-                json.getJSONArray(versionSeedsKey).put(seedString);
-
-                Global.getSettings().writeJSONToCommon(REPORT_FILE_NAME, json, false);
-            } catch (JSONException | IOException e) {
-                print.append("\nFailed to write seed to file!\n").append(e);
-                return print.toString();
-            }
 
             if (!filterShorthand.isEmpty())
                 print.append("\nFound a system or planet matching a \"saveShorthand\" filter!");
@@ -327,7 +315,22 @@ public class SEEDReport {
             if (coronalTapFilter.sameDefenderVariants)
                 print.append("\nFound all Coronal Hypershunt defender variants to be identical! Defeat them in-battle to verify their weapon drops!");
 
-            print.append("\nWrote seed to Starsector/saves/common/%s:\n\"%s\"".formatted(REPORT_FILE_NAME, seedString));
+            try {
+                String versionSeedsKey = LocalDate.now() + " " + Global.getSettings().getGameVersion();
+                String fileName = REPORT_FILE_NAME.formatted(versionSeedsKey);
+
+                JSONObject json = Global.getSettings().fileExistsInCommon(fileName) ? Global.getSettings().readJSONFromCommon(fileName, false) : new JSONObject();
+
+                if (!json.has(versionSeedsKey)) json.put(versionSeedsKey, new JSONArray());
+                json.getJSONArray(versionSeedsKey).put(seedString);
+
+                Global.getSettings().writeJSONToCommon(fileName, json, false);
+
+                print.append("\nWrote seed to Starsector/saves/common/%s:\n\"%s\"".formatted(fileName, seedString));
+            } catch (JSONException | IOException e) {
+                print.append("\nFailed to write seed to file!\n").append(e);
+                return print.toString();
+            }
         }
 
         return print.toString();
