@@ -9,7 +9,7 @@
 ; Just to make sure the coordinates are relative to the Starsector client
 CoordMode "Mouse", "Client"
 
-; ======= Script settings =======
+; ========== Script settings ==========
 isInstantStart := true  ; If true, use SEED Reporter instant start instead of vanilla NGC starts
 isSurvivalMode := false ; If true, also press the Survival mode toggle
 sectorAge := "Mixed"    ; Can be "Young", "Average", "Old", or "Mixed"

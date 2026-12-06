@@ -22,7 +22,7 @@ public class ExceptionalOfficerFilter {
     public static List<Map<String, Integer>> searchTemplateCombinationList;
     private static int minNumExceptionalOfficers = MAX_EXCEPTIONAL_PODS_OFFICERS;
 
-    public StringBuilder exceptionalShorthand = new StringBuilder();
+    public StringBuilder exceptionalShorthand = new StringBuilder("[");
     public boolean exceptionalFilterPass = false;
 
     @SuppressWarnings("unchecked")
@@ -62,14 +62,14 @@ public class ExceptionalOfficerFilter {
     public StringBuilder run(Vector2f center) {
         StringBuilder print = new StringBuilder();
 
-        Set<SectorEntityToken> officersInSalvage = getExceptionalOfficerSalvage(center);
-        exceptionalFilterPass = doesSalvagePassExceptionalFilter(officersInSalvage);
+        List<SectorEntityToken> salvageWithOfficers = getExceptionalOfficerSalvage();
+        exceptionalFilterPass = doesSalvagePassExceptionalFilter(salvageWithOfficers);
 
         // Printing exceptional officers
-        exceptionalShorthand.append("[");
+        if (salvageWithOfficers.isEmpty()) print.append("No exceptional officer pods found!\n");
 
-        if (officersInSalvage.isEmpty()) print.append("No exceptional officer pods found!\n");
-        for (SectorEntityToken entity : officersInSalvage) {
+        salvageWithOfficers.sort((o1, o2) -> SEEDUtils.compareLocationDistances(o1.getContainingLocation(), o2.getContainingLocation(), center));
+        for (SectorEntityToken entity : salvageWithOfficers) {
             PersonAPI officer = ((SleeperPodsSpecial.SleeperPodsSpecialData) entity.getMemoryWithoutUpdate().get(MemFlags.SALVAGE_SPECIAL_DATA)).officer;
 
             print.append("%s - %s in %s (%s)\n  ".formatted(getHyperspaceCoordinates(center, entity.getContainingLocation()), officer.getName().getFullName(), entity.getFullName(), entity.getContainingLocation().getName()));
@@ -88,6 +88,7 @@ public class ExceptionalOfficerFilter {
         else exceptionalShorthand.append("]");
 
         int exceptionalCount = Global.getSector().getMemoryWithoutUpdate().getInt("$SleeperPodsSpecialCreator_exceptionalCount");
+        exceptionalShorthand.append(":").append(exceptionalCount);
         if (exceptionalCount < MAX_EXCEPTIONAL_PODS_OFFICERS)
             print.append(MAX_EXCEPTIONAL_PODS_OFFICERS - exceptionalCount).append(" more may spawn from newly-generated salvage, like those in distress calls.\n");
         else print.append("No more exceptional officer pods can spawn in this sector!\n");
@@ -95,8 +96,8 @@ public class ExceptionalOfficerFilter {
         return print;
     }
 
-    private Set<SectorEntityToken> getExceptionalOfficerSalvage(Vector2f center) {
-        Set<SectorEntityToken> salvage = new TreeSet<>((o1, o2) -> SEEDUtils.compareLocationDistances(o1.getContainingLocation(), o2.getContainingLocation(), center));
+    private List<SectorEntityToken> getExceptionalOfficerSalvage() {
+        List<SectorEntityToken> salvage = new ArrayList<>();
         for (StarSystemAPI system : Global.getSector().getStarSystems())
             for (SectorEntityToken entity : system.getAllEntities()) {
                 if (!(entity.getMemoryWithoutUpdate().get(MemFlags.SALVAGE_SPECIAL_DATA) instanceof SleeperPodsSpecial.SleeperPodsSpecialData data))
@@ -110,7 +111,7 @@ public class ExceptionalOfficerFilter {
         return salvage;
     }
 
-    private boolean doesSalvagePassExceptionalFilter(Set<SectorEntityToken> officersInSalvage) {
+    private boolean doesSalvagePassExceptionalFilter(List<SectorEntityToken> officersInSalvage) {
         // Skip comparing templates if even the most permissive combination will fail
         if (officersInSalvage.size() < minNumExceptionalOfficers) return false;
 

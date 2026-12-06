@@ -17,6 +17,7 @@ import org.tranquility.seedreporter.filters.StarSystemFilter;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static com.fs.starfarer.api.ui.MapParams.GRID_SIZE_MAP_UNITS;
 import static org.tranquility.seedreporter.SEEDUtils.SETTING_RUN_ON_GAME_START;
@@ -34,7 +35,7 @@ public class SEEDReport {
     private static boolean loadedSettings;
 
     /**
-     * Reloads the "seedreporter" field in seedreporterSettings.json
+     * Reloads the 'seedreporterSettings.json' file
      */
     @SuppressWarnings("unchecked")
     public static void reloadSettings() {
@@ -304,7 +305,7 @@ public class SEEDReport {
         CoronalTapFilter coronalTapFilter = new CoronalTapFilter();
         if (coronalTapSystemFilter != null) {
             print.append(SECTION_TITLE_BORDER.formatted("Coronal Hypershunt ship variants"));
-            print.append(coronalTapFilter.run(centerOfMass, starSystemListMap.get(coronalTapSystemFilter).stream().sorted((o1, o2) -> SEEDUtils.compareLocationDistances(o1, o2, centerOfMass)).toList()));
+            print.append(coronalTapFilter.run(centerOfMass, starSystemListMap.get(coronalTapSystemFilter).stream().sorted(new SEEDUtils.StarSystemAPIComparator(centerOfMass)).toList()));
         }
 
         print.append(REPORT_BORDER.formatted(Global.getSector().getSeedString())); // End of the SEED report
@@ -314,8 +315,7 @@ public class SEEDReport {
             if (Global.getSettings().getBoolean("seedreporter_addHashCodeToOutput"))
                 seedString += " HC:" + print.toString().hashCode();
 
-            if (!filterShorthand.isEmpty())
-                print.append("\nFound a system or planet matching a \"saveShorthand\" filter!");
+            if (!filterShorthand.isEmpty()) print.append("\nFound a star system matching a \"saveShorthand\" filter!");
 
             if (exceptionalFilter.exceptionalFilterPass)
                 print.append("\nFound a combination of exceptional officers with the specified requirements!");
@@ -334,7 +334,7 @@ public class SEEDReport {
 
                 Global.getSettings().writeJSONToCommon(fileName, json, false);
 
-                print.append("\nWrote seed to Starsector/saves/common/%s:\n\"%s\"".formatted(fileName, seedString));
+                print.append("\nWrote seed to 'Starsector/saves/common/%s':\n\"%s\"".formatted(fileName, seedString));
             } catch (JSONException | IOException e) {
                 print.append("\nFailed to write seed to file!\n").append(e);
                 return print.toString();
@@ -345,13 +345,11 @@ public class SEEDReport {
     }
 
     private static String getSeedString(ExceptionalOfficerFilter exceptionalFilter, CoronalTapFilter coronalTapFilter, StringBuilder filterShorthand) {
-        String seedString = Global.getSector().getSeedString() + ": ";
-        if (exceptionalFilter.exceptionalFilterPass) seedString += "{!EO}";
-        if (coronalTapFilter.sameDefenderVariants) seedString += "{!TV}";
-        if (!filterShorthand.isEmpty()) seedString += "{%s}".formatted(filterShorthand);
-        if (!exceptionalFilter.exceptionalShorthand.isEmpty())
-            seedString += " " + exceptionalFilter.exceptionalShorthand;
-        seedString += " (%s)".formatted(coronalTapFilter.variantShorthand);
-        return seedString;
+        StringBuilder seedString = new StringBuilder(Global.getSector().getSeedString());
+        String[] shorthands = {exceptionalFilter.exceptionalFilterPass ? "!EO" : null, coronalTapFilter.sameDefenderVariants ? "!DV" : null, !filterShorthand.isEmpty() ? filterShorthand.toString() : null};
+        seedString.append(": {%s}".formatted(Arrays.stream(shorthands).filter(Objects::nonNull).collect(Collectors.joining(","))));
+        seedString.append(" ").append(exceptionalFilter.exceptionalShorthand);
+        seedString.append(" ").append(coronalTapFilter.variantShorthand);
+        return seedString.toString();
     }
 }
