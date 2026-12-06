@@ -1,5 +1,5 @@
 ; Warning: This AutoHotkey script is PROVIDED AS-IS! RUN OR MODIFY AT YOUR OWN RISK!
-; Requires AutoHotkey: https://www.autohotkey.com/
+; Requires AutoHotkey v2: https://www.autohotkey.com/
 ; Copy-and-paste this whole file into an .ahk file, or rename the extension to .ahk, to make this script runnable
 
 #Requires AutoHotkey v2.0
@@ -9,46 +9,75 @@
 ; Just to make sure the coordinates are relative to the Starsector client
 CoordMode "Mouse", "Client"
 
+; ========== Script settings ==========
+isInstantStart := true  ; If true, use SEED Reporter instant start instead of vanilla NGC starts
+isSurvivalMode := false ; If true, also press the Survival mode toggle
+sectorAge := "Mixed"    ; Can be "Young", "Average", "Old", or "Mixed"
+
 ; Button presses and delays assume a vanilla game with only SEED Reporter (and its dependencies) enabled
-; Set "isInstantStart" variable to false if SEED Reporter's instant start new game option is unavailable
 ; Coordinates assume Starsector has fullscreen disabled and is set to 1280x768, 1360x768, or 1366x768 resolution
 ; Modify the Sleep numbers based on your Starsector FPS and load times
 ; Note that the first game load will always take longer than subsequent loads
 GenerateNewGame() {
 	static runCount := 0
-	static isInstantStart := true
 
 	if not WinActive("ahk_class LWJGL")
 		Reload      ; Force-reload script if Starsector was closed during the loop
+
 	Click 1135, 340 ; Click "New Game"
 	Sleep 150       ; Wait 0.15 seconds
+
 	Click 965, 200  ; Click "Generate"
 	Sleep 150       ; Wait 0.15 seconds
+
+	Switch sectorAge {
+		case "Mixed":       ; Game already defaults to "Mixed"
+			; Click 680, 415 ; Press "Mixed"
+			; Sleep 150      ; Wait 0.15 seconds
+		case "Old":
+			Click 570, 415 ; Press "Old"
+			Sleep 150      ; Wait 0.15 seconds
+		case "Average":
+			Click 460, 415 ; Press "Average"
+			Sleep 150      ; Wait 0.15 seconds
+		case "Young":
+			Click 350, 415 ; Press "Young"
+			Sleep 150      ; Wait 0.15 seconds
+	}
+
+	If isSurvivalMode {
+		Click 965, 415  ; Press "Survival"
+		Sleep 150       ; Wait 0.15 seconds
+	}
+
 	Send "1"        ; Press "Continue"
 	Sleep 150       ; Wait 0.15 seconds
+
 	If isInstantStart {
 		Send "1"        ; Press instant start option
+
 		If runCount > 1 ; Wait less for consecutive loads
 			Sleep 2000  ; Wait 2, seconds for new game to load
 		Else
 			Sleep 3000  ; Wait 3 seconds for new game to load
 	} Else {
-		Send "3"        ; Press "An explorer"
-		Sleep 150       ; Wait 0.15 seconds
-		Send "1"        ; Press "Normal"
-		Sleep 150       ; Wait 0.15 seconds
-		Send "2"        ; Press "Skip it"
-		Sleep 300       ; Wait 0.3 seconds
-		Send "{Enter}"  ; Skip skill point allocation
+		If isSurvivalMode
+			DoSurvivalMode()
+		Else
+			DoNormalMode()
+
 		If runCount > 1 ; Wait less for consecutive loads
 			Sleep 7000  ; Wait 7 seconds for new game to load
 		Else
 			Sleep 11000 ; Wait 11 seconds for new game to load
 	}
+
 	Send "{Escape}" ; Pause game
 	Sleep 150       ; Wait 0.15 seconds
+
 	Click 865, 510  ; Click "Exit"
 	Sleep 75        ; Wait 0.075 seconds
+
 	Send "{Enter}"  ; Confirm exit
 	Sleep 800       ; Wait 0.8 seconds
 
@@ -58,19 +87,46 @@ GenerateNewGame() {
 	runCount += 1
 }
 
+; Input buttons for normal mode
+DoNormalMode() {
+	Send "4"        ; Press "A mercenary"
+	Sleep 150       ; Wait 0.15 seconds
+
+	Send "1"        ; Press "Normal"
+	Sleep 150       ; Wait 0.15 seconds
+
+	Send "2"        ; Press "Skip it"
+	Sleep 300       ; Wait 0.3 seconds
+
+	Send "{Enter}"  ; Skip skill point allocation
+}
+
+; Input buttons for survival mode
+DoSurvivalMode() {
+	Send "3"        ; Press "A mechanic"
+	Sleep 300       ; Wait 0.3 seconds
+
+	Send "{Enter}"  ; Skip skill point allocation
+}
+
 ; DELETES the top-most save file from the main menu!
 DeleteSaveFile() {
 	Click 1135, 375 ; Press "Load Game"
 	Sleep 150       ; Wait 0.15 seconds
+
 	Click 835, 175  ; Press top-most save file
 	Sleep 75        ; Wait 0.075 seconds
+
 	Click 705, 685  ; Press "Delete"
 	Sleep 75        ; Wait 0.075 seconds
+
 	Send "DELETE"   ; Type "DELETE"
 	Sleep 75        ; Wait 0.075 seconds
+
 	Click 790, 490  ; Press "Delete"
 	Sleep 75        ; Wait 0.075 seconds
-	Send "{Escape}" ; Back to main menu
+
+	Send "{Space}" ; Back to main menu
 	Sleep 450       ; Wait 0.45 seconds
 }
 
@@ -81,15 +137,24 @@ DeleteSaveFile() {
 	If toggle := !toggle
 		Reload
 
-	Loop {
+	Loop
 		GenerateNewGame()
-	}
 }
 
-newGameGUI := Gui(, "Starsector save auto-generator")
-newGameGUI.Add("Text",, "This script assumes the SEED Reporter mod is enabled!")
-newGameGUI.Add("Text",, "Press the backtick button - while in the starting main menu - to automatically create and delete Starsector saves.")
-newGameGUI.Add("Text",, "Pressing the backtick button again will reload the script, halting the save-generating loop.")
-newGameGUI.Add("Text",, "Close this window to fully exit the script.")
+newGameGUI := Gui("+Resize", "Starsector save generator")
+guiText :=
+(
+"This script assumes the SEED Reporter mod is enabled!
+
+While in the starting main menu, press the backtick button to automatically create and delete Starsector saves.
+Pressing the backtick button again will reload the script, halting the save-generating loop.
+
+Close this window to fully exit the script.
+
+Using " (isInstantStart ? "SEED Reporter instant" : "vanilla new game creation") " start.
+Mode set to " (isSurvivalMode ? "Survival" : "Normal") ".
+Sector age set to " sectorAge "."
+)
+newGameGUI.Add("Text",, guiText)
 newGameGUI.OnEvent("Close", (*) => ExitApp())
 newGameGUI.Show()

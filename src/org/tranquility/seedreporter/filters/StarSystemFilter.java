@@ -114,7 +114,7 @@ public class StarSystemFilter {
     }
 
     public Set<StarSystemAPI> run(Vector2f center, Map<String, Map<StarSystemAPI, Set<PlanetAPI>>> planetFilterResults, Map<String, Set<StarSystemAPI>> starSystemListMap) {
-        Set<StarSystemAPI> foundSystems = new TreeSet<>((o1, o2) -> SEEDUtils.compareLocationDistances(o1, o2, center));
+        Set<StarSystemAPI> foundSystems = new TreeSet<>(new SEEDUtils.StarSystemAPIComparator(center));
 
         Iterable<StarSystemAPI> systems;
         if (systemId == null) systems = Global.getSector().getStarSystems();

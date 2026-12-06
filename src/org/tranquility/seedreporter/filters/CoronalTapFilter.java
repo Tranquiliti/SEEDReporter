@@ -14,7 +14,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class CoronalTapFilter {
-    public StringBuilder variantShorthand = new StringBuilder();
+    public StringBuilder variantShorthand = new StringBuilder("(");
     public boolean sameDefenderVariants = false;
 
     public StringBuilder run(Vector2f center, Iterable<StarSystemAPI> starSystems) {
@@ -44,6 +44,7 @@ public class CoronalTapFilter {
                 }
             }
         }
+        variantShorthand.append(")");
         if (variants.size() == 1) sameDefenderVariants = true;
 
         return print;

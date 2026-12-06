@@ -1,3 +1,29 @@
+Version 2.2.0
+
+* Updated how seeds are saved:
+  - Moved seed saving into separate JSON files under the "seedreporter" folder (previously, seeds were saved in "seedreporter_savedSeeds.json")
+  - Saved seeds remain separated by the local system date and version number
+* Added the number of passing star systems for each "saveShorthand" filter to the saved seed output
+* Added ability to specify the number of passing star systems needed to save a seed for the "saveShorthand" option
+  - If shorthand has a colon and then a number, the seed will be saved only if at least the specified number of star systems pass the filter
+* Added exceptional officer count to saved seed output
+* Added "seedreporter_addHashCodeToOutput" to settings.json
+  - Allows toggling whether the saved seed output includes the hash code of the SEED report
+* Added 2 star system filters (and corresponding planet filters) related to Habitable planets
+* Changed how passing exceptional officer combinations and same Hypershunt defender strings appear in the saved seed output
+  - Same Hypershunt defender string is now "!DV" (from "!TV")
+  - Now merged within the star system filter brackets (e.g., "{!EO,!DV,A:1,...}")
+* Fixed crash related to planet filter attempting to sort planets with no markets (e.g., stars) by the hazard value
+* Fixed bug where the SEED report only grabbed one exceptional officer in a location if multiple exceptional officers were in the same location
+* Updated the AutoHotkey script:
+  - Added support for toggling sector age and Survival mode during save generation
+  - Added GUI text to show currently-loaded settings
+  - Refactored and renamed script to improve readability
+* Added logging for unused planet filters
+* Some code refactors
+
+
+
 Version 2.1.0
 
 * SEED report now appropriately sorts the output results
