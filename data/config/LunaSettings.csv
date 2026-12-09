@@ -1,3 +1,4 @@
 fieldID,fieldName,fieldType,defaultValue,fieldDescription,minValue,maxValue,tab
 seedreporterHeader,SEED Reporter Header,Header,SEED Reporter,,,,
 runSEEDReportOnGameStart,Run SEED report on game start,Boolean,true,"If [true], a SEED report will be executed [upon starting a new game].",,,
+addHashCodeToOutput,Add SEED report hash code to saved seed string,Boolean,false,"If [true], saved seed outputs also include [the hash code of the SEED report text]. Used to more easily detect inconsistencies between saves with the same seed.",,,

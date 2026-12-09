@@ -6,13 +6,11 @@ import lunalib.lunaSettings.LunaSettings;
 import org.lazywizard.console.Console;
 import org.tranquility.seedreporter.lunalib.SEEDLunaSettingsListener;
 
-import static org.tranquility.seedreporter.SEEDUtils.LUNALIB_ENABLED;
-
 @SuppressWarnings("unused")
 public class SEEDModPlugin extends BaseModPlugin {
     @Override
     public void onApplicationLoad() {
-        if (LUNALIB_ENABLED) LunaSettings.addSettingsListener(new SEEDLunaSettingsListener());
+        if (SEEDUtils.LUNALIB_ENABLED) LunaSettings.addSettingsListener(new SEEDLunaSettingsListener());
     }
 
     @Override

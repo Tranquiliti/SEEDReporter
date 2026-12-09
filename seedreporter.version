@@ -4,10 +4,10 @@
 	"modThreadId": 33116,
 	"modVersion": {
 		"major": 2,
-		"minor": 2,
+		"minor": 3,
 		"patch": 0
 	},
-	"starsectorVersion": "0.98.5a-RC9",
+	"starsectorVersion": "0.98.5a-RC10",
 	"directDownloadURL": "https://github.com/Tranquiliti/SEEDReporter/releases/latest/download/SEEDReporter.zip",
 	"changelogURL": "https://raw.githubusercontent.com/Tranquiliti/SEEDReporter/main/changelog.txt"
 }

@@ -16,6 +16,8 @@ import java.util.*;
 public class StarSystemFilter {
     public String filterName;
     public String saveShorthand;
+    public int saveShorthandMatchesAtLeast;
+    public boolean saveShorthandShowAlways;
     public String systemId;
     public Set<String> avoidTags;
     public Set<String> searchTags;
@@ -37,6 +39,8 @@ public class StarSystemFilter {
     public StarSystemFilter(JSONObject settings) {
         filterName = settings.optString("filterName", "Star system filter locations");
         saveShorthand = settings.optString("saveShorthand", null);
+        saveShorthandMatchesAtLeast = Math.max(settings.optInt("saveShorthandMatchesAtLeast", 1), 1);
+        saveShorthandShowAlways = settings.optBoolean("saveShorthandShowAlways");
         systemId = settings.optString("systemId", null);
 
         avoidTags = SEEDUtils.convertJSONArrayToSet(settings.optJSONArray("avoidTags"));

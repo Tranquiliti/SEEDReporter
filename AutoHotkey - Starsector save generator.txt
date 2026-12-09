@@ -10,19 +10,25 @@
 CoordMode "Mouse", "Client"
 
 ; ========== Script settings ==========
-isInstantStart := true  ; If true, use SEED Reporter instant start instead of vanilla NGC starts
+isInstantStart := true  ; If true, use SEED Reporter mod's instant start instead of vanilla NGC starts
 isSurvivalMode := false ; If true, also press the Survival mode toggle
 sectorAge := "Mixed"    ; Can be "Young", "Average", "Old", or "Mixed"
+runCountLimit := 4096   ; How many times the script runs before it is forced to reload
+
+; Keep track of how many times the script was executed
+runCount := 0
 
 ; Button presses and delays assume a vanilla game with only SEED Reporter (and its dependencies) enabled
 ; Coordinates assume Starsector has fullscreen disabled and is set to 1280x768, 1360x768, or 1366x768 resolution
 ; Modify the Sleep numbers based on your Starsector FPS and load times
 ; Note that the first game load will always take longer than subsequent loads
 GenerateNewGame() {
-	static runCount := 0
+	global runCount, runCountLimit
 
-	if not WinActive("ahk_class LWJGL")
-		Reload      ; Force-reload script if Starsector was closed during the loop
+	; Force-reload script if Starsector was closed during the loop
+	; or script has been running for too long (as Starsector limits total file writes to 50 MB per session)
+	If not WinActive("ahk_class LWJGL") or runCount > runCountLimit
+		Reload
 
 	Click 1135, 340 ; Click "New Game"
 	Sleep 150       ; Wait 0.15 seconds
@@ -84,7 +90,7 @@ GenerateNewGame() {
 	If runCount > 1 ; Only start deleting save files after a few runs
 		DeleteSaveFile()
 
-	runCount += 1
+	updateRunCount()
 }
 
 ; Input buttons for normal mode
@@ -144,9 +150,7 @@ DeleteSaveFile() {
 newGameGUI := Gui("+Resize", "Starsector save generator")
 guiText :=
 (
-"This script assumes the SEED Reporter mod is enabled!
-
-While in the starting main menu, press the backtick button to automatically create and delete Starsector saves.
+"While in the starting main menu, press the backtick button to automatically create and delete Starsector saves.
 Pressing the backtick button again will reload the script, halting the save-generating loop.
 
 Close this window to fully exit the script.
@@ -158,3 +162,9 @@ Sector age set to " sectorAge "."
 newGameGUI.Add("Text",, guiText)
 newGameGUI.OnEvent("Close", (*) => ExitApp())
 newGameGUI.Show()
+
+updateRunCount() {
+	global runCount, runCountLimit, newGameGUI
+	runCount += 1
+	newGameGUI.Title := "Starsector save generator (run " runCount " out of " runCountLimit ")"
+}
