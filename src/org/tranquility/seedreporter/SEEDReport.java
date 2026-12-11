@@ -5,6 +5,7 @@ import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.campaign.econ.reach.CommodityMarketData;
+import lunalib.lunaSettings.LunaSettings;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -20,13 +21,22 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.fs.starfarer.api.ui.MapParams.GRID_SIZE_MAP_UNITS;
-import static org.tranquility.seedreporter.SEEDUtils.SETTING_RUN_ON_GAME_START;
-import static org.tranquility.seedreporter.SEEDUtils.getHyperspaceCoordinates;
 
 public class SEEDReport {
-    public static boolean runOnGameStart = Global.getSettings().getBoolean(SETTING_RUN_ON_GAME_START);
+    public static boolean runOnGameStart;
+    public static boolean addHashCodeToOutput;
 
-    private final static String REPORT_FILE_NAME = "seedreporter/%s.json";
+    static {
+        if (SEEDUtils.LUNALIB_ENABLED) {
+            runOnGameStart = Boolean.TRUE.equals(LunaSettings.getBoolean("seedreporter", SEEDUtils.SETTING_RUN_ON_GAME_START));
+            addHashCodeToOutput = Boolean.TRUE.equals(LunaSettings.getBoolean("seedreporter", SEEDUtils.SETTING_ADD_HASH_CODE_TO_OUTPUT));
+        } else {
+            runOnGameStart = Global.getSettings().getBoolean("seedreporter_" + SEEDUtils.SETTING_RUN_ON_GAME_START);
+            addHashCodeToOutput = Global.getSettings().getBoolean("seedreporter_" + SEEDUtils.SETTING_ADD_HASH_CODE_TO_OUTPUT);
+        }
+    }
+
+    private final static String REPORT_FILE_NAME = "seedreporter/%s.txt";
     private final static String REPORT_BORDER = "---------------------------------------- %s ----------------------------------------";
     private final static String SECTION_TITLE_BORDER = "\n========== %s ==========\n";
     private static Map<String, StarSystemFilter> starSystemFilterMap;
@@ -154,13 +164,14 @@ public class SEEDReport {
 
         // Printing star system filter lists
         StringBuilder filterShorthand = new StringBuilder();
+        boolean saveShorthandPass = false;
         for (String filterId : starSystemListMap.keySet()) {
             StarSystemFilter systemFilter = starSystemFilterMap.get(filterId);
-            print.append(SECTION_TITLE_BORDER.formatted((systemFilter.saveShorthand != null ? "{%s} ".formatted(systemFilter.saveShorthand) : "") + systemFilter.filterName));
+            print.append(SECTION_TITLE_BORDER.formatted((systemFilter.saveShorthand != null ? "{%s%s} ".formatted(systemFilter.saveShorthand, (systemFilter.saveShorthandMatchesAtLeast > 1 ? ":" + systemFilter.saveShorthandMatchesAtLeast : "")) : "") + systemFilter.filterName));
 
             Set<StarSystemAPI> starSystemsInFilter = starSystemListMap.get(filterId);
             for (StarSystemAPI system : starSystemsInFilter) {
-                print.append("%s - %s\n".formatted(getHyperspaceCoordinates(centerOfMass, system), system.getName()));
+                print.append("%s - %s\n".formatted(SEEDUtils.getHyperspaceCoordinates(centerOfMass, system), system.getName()));
 
                 // If this filter specifies planet requirements, show which planets matched
                 boolean containsPlanetsRequired = systemFilter.hasPlanetsRequired != null && !systemFilter.hasPlanetsRequired.isEmpty();
@@ -291,12 +302,14 @@ public class SEEDReport {
             }
 
             if (systemFilter.saveShorthand != null && !starSystemsInFilter.isEmpty()) {
-                if (!filterShorthand.isEmpty()) filterShorthand.append(",");
-                String[] shorthandSplit = systemFilter.saveShorthand.split(":");
-                if (shorthandSplit.length == 1 || starSystemsInFilter.size() >= Integer.parseInt(shorthandSplit[1]))
-                    filterShorthand.append("%s:%d".formatted(shorthandSplit[0], starSystemsInFilter.size()));
+                if (starSystemsInFilter.size() >= systemFilter.saveShorthandMatchesAtLeast) saveShorthandPass = true;
+                else if (!systemFilter.saveShorthandShowAlways) continue;
+
+                filterShorthand.append("%s:%d,".formatted(systemFilter.saveShorthand, starSystemsInFilter.size()));
             }
         }
+        if (!filterShorthand.isEmpty())
+            filterShorthand.replace(filterShorthand.length() - 1, filterShorthand.length(), "");
 
         ExceptionalOfficerFilter exceptionalFilter = new ExceptionalOfficerFilter();
         print.append(SECTION_TITLE_BORDER.formatted("Exceptional officer pods"));
@@ -310,12 +323,11 @@ public class SEEDReport {
 
         print.append(REPORT_BORDER.formatted(Global.getSector().getSeedString())); // End of the SEED report
 
-        if (!filterShorthand.isEmpty() || exceptionalFilter.exceptionalFilterPass || coronalTapFilter.sameDefenderVariants) {
+        if (exceptionalFilter.exceptionalFilterPass || coronalTapFilter.sameDefenderVariants || saveShorthandPass) {
             String seedString = getSeedString(exceptionalFilter, coronalTapFilter, filterShorthand);
-            if (Global.getSettings().getBoolean("seedreporter_addHashCodeToOutput"))
-                seedString += " HC:" + print.toString().hashCode();
+            if (addHashCodeToOutput) seedString += " HC:" + print.toString().hashCode();
 
-            if (!filterShorthand.isEmpty()) print.append("\nFound a star system matching a \"saveShorthand\" filter!");
+            if (saveShorthandPass) print.append("\nFound a star system matching a \"saveShorthand\" filter!");
 
             if (exceptionalFilter.exceptionalFilterPass)
                 print.append("\nFound a combination of exceptional officers with the specified requirements!");
@@ -327,15 +339,18 @@ public class SEEDReport {
                 String versionSeedsKey = LocalDate.now() + " " + Global.getSettings().getGameVersion();
                 String fileName = REPORT_FILE_NAME.formatted(versionSeedsKey);
 
-                JSONObject json = Global.getSettings().fileExistsInCommon(fileName) ? Global.getSettings().readJSONFromCommon(fileName, false) : new JSONObject();
+                String fileText = Global.getSettings().fileExistsInCommon(fileName) ? Global.getSettings().readTextFileFromCommon(fileName) : "";
+                fileText += seedString + "\n";
 
-                if (!json.has(versionSeedsKey)) json.put(versionSeedsKey, new JSONArray());
-                json.getJSONArray(versionSeedsKey).put(seedString);
-
-                Global.getSettings().writeJSONToCommon(fileName, json, false);
-
-                print.append("\nWrote seed to 'Starsector/saves/common/%s':\n\"%s\"".formatted(fileName, seedString));
-            } catch (JSONException | IOException e) {
+                // Avoid saving seeds if file size exceeds 1 MB - as per writeTextFileToCommon() limits
+                if (fileText.length() > 1048576) {
+                    print.append("Not writing seed to 'Starsector/saves/common/%s' due to exceeding 1 MB file write limit.\n\"%s\"".formatted(fileName, seedString));
+                } else {
+                    // writeTextFileToCommon() also has a 50 MB write limit per session
+                    Global.getSettings().writeTextFileToCommon(fileName, fileText);
+                    print.append("\nWrote seed to 'Starsector/saves/common/%s':\n\"%s\"".formatted(fileName, seedString));
+                }
+            } catch (RuntimeException | IOException e) {
                 print.append("\nFailed to write seed to file!\n").append(e);
                 return print.toString();
             }

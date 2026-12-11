@@ -1,3 +1,22 @@
+Version 2.3.0
+
+* Added "saveShorthandMatchesAtLeast" and "saveShorthandShowAlways" options for star system filters
+  - Enhances the "saveShorthand" option, with "saveShorthandMatchesAtLeast" replacing the previous ":" system
+* Changed saved seed file extension to '.txt' (from '.json')
+  - JSON no longer necessary now that saved seeds are separated using different files
+* Added "saveShorthandMatchesAtLeast" requirements for multiple "saveShorthand" star system filters
+  - Mostly to avoid spamming the saved seed files with commonly-passing filters
+* Saved seeds are no longer saved to file if the current file to save exceeds 1 MB
+  - Due to Starsector file write limit of 1 MB per file; will generally only occur with repeat sessions on same date and version
+* Renamed "runSEEDReportOnGameStart" setting to "seedreporter_runSEEDReportOnGameStart" in settings.json
+* Changed "seedreporter_addHashCodeToOutput" setting to 'false' by default
+* Added LunaSettings support for "addHashCodeToOutput"
+* Updated the AutoHotkey script:
+  - Will now self-reload after 4096 script runs due to Starsector's 50 MB/session file write limit making long sessions stop saving seeds at a certain point
+  - Now displays the number of script runs in the script title
+
+
+
 Version 2.2.0
 
 * Updated how seeds are saved:

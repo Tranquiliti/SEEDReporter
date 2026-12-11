@@ -44,11 +44,19 @@
 			# If specified, the filter will only run if all the listed mods are enabled
 			"requiredMods": ["seedreporter"],
 
-			# If specified, any seed that passes this filter will be saved to a JSON file in the 'seedreporter' folder,
-			# using the given shorthand alongside the seed string information.
-			# If the shorthand contains a ":" and then a number, the seed will only be saved if
-			# at least the specified number of star systems pass the filter.
-			"saveShorthand": "EXAMPLE:4",
+			# If specified, any seed that passes this filter will be saved to a text file in the 'seedreporter' folder,
+			# using the given shorthand alongside the seed string information
+			"saveShorthand": "EXAMPLE",
+
+			# If specified alongside "saveShorthand", the seed will only be saved if
+			# at least the specified number of star systems pass this filter
+			# Defaults to 1 if set to a value lower than 1
+			"saveShorthandMatchesAtLeast": 4,
+
+			# If specified as 'true' alongside "saveShorthand", the shorthand will appear on any saved seed strings,
+			# even if this filter does not fulfill the "saveShorthandMatchesAtLeast" condition
+			# Shorthand will still not appear if no star systems pass this filter
+			"saveShorthandShowAlways": false,
 
 			# If specified, search for a system with the given system ID
 			"systemId": "example",
@@ -209,7 +217,8 @@
 		},
 		"mildClimateSystem": {
 			"filterName": "Mild Climate planets",
-			"saveShorthand": "Mi:5",
+			"saveShorthand": "Mi",
+			"saveShorthandMatchesAtLeast": 6,
 			"avoidTags": [
 				"theme_hidden",
 				"theme_core",
@@ -264,6 +273,7 @@
 		"habitableResourceSystem": {
 			"filterName": "Habitable planet containing all 5 resources",
 			"saveShorthand": "H5",
+			"saveShorthandMatchesAtLeast": 3,
 			"avoidTags": [
 				"theme_hidden",
 				"theme_core",
@@ -322,6 +332,8 @@
 		"rareOneSystemBuild": {
 			"filterName": "Rare one-system colony build",
 			"saveShorthand": "1SYS+",
+			"saveShorthandMatchesAtLeast": 2,
+			"saveShorthandShowAlways": true,
 			#"numStableLocations": 3,
 			"nearSystemFiltersRequired": [
 				"basicOneSystemBuild",
@@ -331,6 +343,8 @@
 		"multiHabitableSystem": {
 			"filterName": "System with 3+ habitable planets",
 			"saveShorthand": "3HAB",
+			"saveShorthandMatchesAtLeast": 3,
+			"saveShorthandShowAlways": true,
 			"distanceFromCOM": 25,
 			"avoidTags": [
 				"theme_hidden",
@@ -583,7 +597,7 @@
 			"matchesConditions": ["mild_climate"]
 		},
 		"orbitalSolarArrayPlanet": {
-			"filterName": "Solar Array",
+			"filterName": "Orbital Solar Array",
 			# Orbital Solar Arrays only appear on "cat_hab1", "cat_hab2", and "cat_hab3" planets.
 			# Thus, Terran planets (which are in "cat_hab4") cannot get the condition.
 			"matchesPlanetTypes": ["terran-eccentric", "jungle", "water", "arid", "tundra", "desert", "desert1", "barren-desert"],

@@ -6,6 +6,7 @@ import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.characters.MutableCharacterStatsAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.procgen.themes.SalvageSpecialAssigner;
 import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.SleeperPodsSpecial;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -14,13 +15,10 @@ import org.tranquility.seedreporter.SEEDUtils;
 
 import java.util.*;
 
-import static com.fs.starfarer.api.impl.campaign.procgen.themes.SalvageSpecialAssigner.MAX_EXCEPTIONAL_PODS_OFFICERS;
-import static org.tranquility.seedreporter.SEEDUtils.getHyperspaceCoordinates;
-
 public class ExceptionalOfficerFilter {
     public static Map<String, Set<String>> templateSkillSetMap;
     public static List<Map<String, Integer>> searchTemplateCombinationList;
-    private static int minNumExceptionalOfficers = MAX_EXCEPTIONAL_PODS_OFFICERS;
+    private static int minNumExceptionalOfficers = SalvageSpecialAssigner.MAX_EXCEPTIONAL_PODS_OFFICERS;
 
     public StringBuilder exceptionalShorthand = new StringBuilder("[");
     public boolean exceptionalFilterPass = false;
@@ -72,7 +70,7 @@ public class ExceptionalOfficerFilter {
         for (SectorEntityToken entity : salvageWithOfficers) {
             PersonAPI officer = ((SleeperPodsSpecial.SleeperPodsSpecialData) entity.getMemoryWithoutUpdate().get(MemFlags.SALVAGE_SPECIAL_DATA)).officer;
 
-            print.append("%s - %s in %s (%s)\n  ".formatted(getHyperspaceCoordinates(center, entity.getContainingLocation()), officer.getName().getFullName(), entity.getFullName(), entity.getContainingLocation().getName()));
+            print.append("%s - %s in %s (%s)\n  ".formatted(SEEDUtils.getHyperspaceCoordinates(center, entity.getContainingLocation()), officer.getName().getFullName(), entity.getFullName(), entity.getContainingLocation().getName()));
 
             for (MutableCharacterStatsAPI.SkillLevelAPI skill : officer.getStats().getSkillsCopy().stream().sorted(Comparator.comparing(o -> o.getSkill().getName())).toList())
                 if (skill.getSkill().isCombatOfficerSkill()) {
@@ -89,8 +87,8 @@ public class ExceptionalOfficerFilter {
 
         int exceptionalCount = Global.getSector().getMemoryWithoutUpdate().getInt("$SleeperPodsSpecialCreator_exceptionalCount");
         exceptionalShorthand.append(":").append(exceptionalCount);
-        if (exceptionalCount < MAX_EXCEPTIONAL_PODS_OFFICERS)
-            print.append(MAX_EXCEPTIONAL_PODS_OFFICERS - exceptionalCount).append(" more may spawn from newly-generated salvage, like those in distress calls.\n");
+        if (exceptionalCount < SalvageSpecialAssigner.MAX_EXCEPTIONAL_PODS_OFFICERS)
+            print.append(SalvageSpecialAssigner.MAX_EXCEPTIONAL_PODS_OFFICERS - exceptionalCount).append(" more may spawn from newly-generated salvage, like those in distress calls.\n");
         else print.append("No more exceptional officer pods can spawn in this sector!\n");
 
         return print;
