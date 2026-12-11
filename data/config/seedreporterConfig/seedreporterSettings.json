@@ -597,7 +597,7 @@
 			"matchesConditions": ["mild_climate"]
 		},
 		"orbitalSolarArrayPlanet": {
-			"filterName": "Solar Array",
+			"filterName": "Orbital Solar Array",
 			# Orbital Solar Arrays only appear on "cat_hab1", "cat_hab2", and "cat_hab3" planets.
 			# Thus, Terran planets (which are in "cat_hab4") cannot get the condition.
 			"matchesPlanetTypes": ["terran-eccentric", "jungle", "water", "arid", "tundra", "desert", "desert1", "barren-desert"],

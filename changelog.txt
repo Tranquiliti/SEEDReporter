@@ -12,7 +12,7 @@ Version 2.3.0
 * Changed "seedreporter_addHashCodeToOutput" setting to 'false' by default
 * Added LunaSettings support for "addHashCodeToOutput"
 * Updated the AutoHotkey script:
-  - Will now self-reload after 4096 script runs, due to Starsector's 50 MB/session file write limit making long sessions stop saving seeds at a certain point
+  - Will now self-reload after 4096 script runs due to Starsector's 50 MB/session file write limit making long sessions stop saving seeds at a certain point
   - Now displays the number of script runs in the script title
 
 
