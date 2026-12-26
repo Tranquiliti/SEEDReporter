@@ -695,6 +695,7 @@
 	"exceptionalOfficerSearch": [
 		#["fast_high_tech"],
 		#["slow_high_tech"],
+		#["slow_low_tech"],
 		#["hull_tank"],
 		#["low_tech"],
 		#["phase_ship"],
@@ -713,6 +714,12 @@
 			"slow_high_tech",
 			"slow_high_tech",
 			"slow_high_tech"
+		],
+		[
+			"slow_low_tech",
+			"slow_low_tech",
+			"slow_low_tech",
+			"slow_low_tech"
 		],
 		[
 			"hull_tank",
@@ -774,6 +781,15 @@
 		"slow_high_tech": [
 			"helmsmanship",
 			"energy_weapon_mastery",
+			"field_modulation",
+			"gunnery_implants",
+			"ordnance_expert",
+			"target_analysis",
+			"combat_endurance"
+		],
+		"slow_low_tech": [
+			"helmsmanship",
+			"ballistic_mastery",
 			"field_modulation",
 			"gunnery_implants",
 			"ordnance_expert",
