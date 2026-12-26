@@ -5,7 +5,7 @@
 	"modVersion": {
 		"major": 2,
 		"minor": 3,
-		"patch": 0
+		"patch": 1
 	},
 	"starsectorVersion": "0.98.5a-RC10",
 	"directDownloadURL": "https://github.com/Tranquiliti/SEEDReporter/releases/latest/download/SEEDReporter.zip",

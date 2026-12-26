@@ -1,3 +1,10 @@
+Version 2.3.1
+
+* Added "Slow Low Tech" template to "exceptionalOfficerTemplates" list in "seedreporterSettings.json"
+  - Added 4 "Slow Low Tech" officers search to "exceptionalOfficerSearch" list
+
+
+
 Version 2.3.0
 
 * Added "saveShorthandMatchesAtLeast" and "saveShorthandShowAlways" options for star system filters
